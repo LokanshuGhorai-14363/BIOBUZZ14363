@@ -59,17 +59,17 @@ public class HiveGoalTracker {
      * {@code MID_FIELD_X ± HYSTERESIS_BAND}.  This prevents rapid oscillation
      * when the robot hovers near X = 72".
      */
-    public static final double HYSTERESIS_BAND = 1.5;
+    public static double HYSTERESIS_BAND = 1.5;
 
     // ── Red Alliance goal positions ──────────────────────────────────────────
-    public static final double RED_GOAL_Y       = 60.0;
-    public static final double RED_NEAR_GOAL_X  = 60.0;
-    public static final double RED_FAR_GOAL_X   = 84.0;
+    public static double RED_GOAL_Y       = 60.0;
+    public static double RED_NEAR_GOAL_X  = 60.0;
+    public static double RED_FAR_GOAL_X   = 84.0;
 
     // ── Blue Alliance goal positions ─────────────────────────────────────────
-    public static final double BLUE_GOAL_Y      = 84.0;
-    public static final double BLUE_NEAR_GOAL_X = 60.0;
-    public static final double BLUE_FAR_GOAL_X  = 84.0;
+    public static double BLUE_GOAL_Y      = 84.0;
+    public static double BLUE_NEAR_GOAL_X = 60.0;
+    public static double BLUE_FAR_GOAL_X  = 84.0;
 
     // ═══════════════════════════════════════════════════════════════════════════
     //  PID Heading Correction Gains (chassis align-to-goal)
