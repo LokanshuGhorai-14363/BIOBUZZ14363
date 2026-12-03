@@ -43,6 +43,9 @@ public class DriveSubsystem extends SubsystemBase {
     public static double LEFT_REAR_SCALAR   = 1.0;
     public static double RIGHT_REAR_SCALAR  = 1.0;
 
+    /** Steering Trim Offset (degrees): Corrects 7° joystick/chassis bias so pushing stick straight moves 100% straight. */
+    public static double STEER_TRIM_DEG     = 7.0;
+
     private Alliance currentAlliance = Alliance.RED;
 
     /**
@@ -78,7 +81,20 @@ public class DriveSubsystem extends SubsystemBase {
         setPose(new Pose(0, 0, 0));
     }
 
-    private double headingOffset = 0.0;
+    /**
+     * Rotates joystick translation inputs by STEER_TRIM_DEG to counteract chassis drift/bias.
+     */
+    private double[] applySteerTrim(double forward, double strafe) {
+        if (STEER_TRIM_DEG == 0.0 || (forward == 0.0 && strafe == 0.0)) {
+            return new double[]{forward, strafe};
+        }
+        double trimRad = Math.toRadians(-STEER_TRIM_DEG);
+        double cosTrim = Math.cos(trimRad);
+        double sinTrim = Math.sin(trimRad);
+        double trimmedForward = forward * cosTrim - strafe * sinTrim;
+        double trimmedStrafe  = forward * sinTrim + strafe * cosTrim;
+        return new double[]{trimmedForward, trimmedStrafe};
+    }
 
     /**
      * Configures the active Alliance for field-centric orientation perspective.
@@ -90,41 +106,39 @@ public class DriveSubsystem extends SubsystemBase {
     }
 
     /**
-     * Direct robot-centric mecanum drive.
+     * Direct robot-centric mecanum drive with steering trim applied.
      *
      * @param forward  robot forward power (+1 = forward)
      * @param strafe   robot strafe power (+1 = strafe left)
      * @param rotation robot rotation power (+1 = turn CCW)
      */
     public void drive(double forward, double strafe, double rotation) {
-        driveMotors(forward, strafe, rotation);
+        double[] trimmed = applySteerTrim(forward, strafe);
+        driveMotors(trimmed[0], trimmed[1], rotation);
     }
 
     /**
-     * Field-centric mecanum drive matching driver perspective for both Red and Blue Alliances.
-     *
-     * <p>Red Alliance (driver at X=0 looking +X):
-     *   Forward (+stick Y) = +X field direction
-     *   Left (+stick X)    = +Y field direction</p>
-     *
-     * <p>Blue Alliance (driver at X=144 looking -X):
-     *   Forward (+stick Y) = -X field direction
-     *   Left (+stick X)    = -Y field direction</p>
+     * Field-centric mecanum drive matching driver perspective for both Red and Blue Alliances,
+     * automatically corrected for 7° steering bias.
      *
      * @param forward  driver forward input (+1 = push away from driver into field)
      * @param strafe   driver strafe input (+1 = driver left)
      * @param rotation driver rotation input (+1 = turn CCW)
      */
     public void driveFieldCentric(double forward, double strafe, double rotation) {
+        double[] trimmed = applySteerTrim(forward, strafe);
+        double fwd = trimmed[0];
+        double str = trimmed[1];
+
         double fieldX;
         double fieldY;
 
         if (currentAlliance == Alliance.RED) {
-            fieldX = forward;
-            fieldY = strafe;
+            fieldX = fwd;
+            fieldY = str;
         } else {
-            fieldX = -forward;
-            fieldY = -strafe;
+            fieldX = -fwd;
+            fieldY = -str;
         }
 
         double heading = getHeading();
@@ -184,13 +198,13 @@ public class DriveSubsystem extends SubsystemBase {
     }
 
     /**
-     * Resets the Pinpoint IMU heading reference to match starting alliance orientation (90°).
-     * Robot must be facing in its starting orientation when pressed.
+     * Resets the Pinpoint IMU heading reference to match starting alliance orientation (0° for Red, 180° for Blue).
+     * Robot must be facing in its starting downfield orientation when pressed.
      */
     public void resetHeading() {
         pinpoint.update();
-        // Facing downfield: Red faces +Y (90°), Blue faces -Y (270°)
-        double heading = (currentAlliance == Alliance.RED) ? Math.toRadians(90.0) : Math.toRadians(270.0);
+        // Facing downfield: Red faces +X (0°), Blue faces -X (180°)
+        double heading = (currentAlliance == Alliance.RED) ? Math.toRadians(0.0) : Math.toRadians(180.0);
         setPose(new Pose(
                 pinpoint.getPosX(DistanceUnit.INCH),
                 pinpoint.getPosY(DistanceUnit.INCH),

@@ -1,6 +1,8 @@
 package Subsystems;
 
 import com.arcrobotics.ftclib.command.SubsystemBase;
+import com.arcrobotics.ftclib.hardware.motors.Motor;
+import com.arcrobotics.ftclib.hardware.motors.MotorGroup;
 import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -14,12 +16,14 @@ import java.util.Locale;
 
 /**
  * TurretShooterSubsystem — Controls the dual-motor flywheel shooter mechanism.
- * Designed for the 2026-2027 BIOBUZZ game pieces (Pollen & Nectar).
+ * Uses FTCLib's {@link MotorGroup} to join both shooter motors into a unified,
+ * synchronized motor group to prevent motor fighting and eliminate mechanical vibrations.
  *
  * <h3>Hardware Configuration</h3>
  * <ul>
  *   <li>{@code shooterMotor1} — Primary flywheel motor ("shooterMotor1" or fallback "shooterMotor").</li>
  *   <li>{@code shooterMotor2} — Secondary flywheel motor ("shooterMotor2") on opposite end of shaft.</li>
+ *   <li>{@code shooterMotorGroup} — Joined FTCLib MotorGroup holding both motors.</li>
  * </ul>
  */
 @Configurable
@@ -44,7 +48,7 @@ public class TurretShooterSubsystem extends SubsystemBase {
     // ── Rapid Post-Shot Recovery / Bang-Bang Boost ───────────────────────────
     /** Enable full-power acceleration boost when velocity drops significantly after a shot. */
     public static boolean useRecoveryBoost      = false;
-    /** RPM drop threshold below target to activate max-power recovery boost (e.g. 200 RPM during ball exit). */
+    /** RPM drop threshold below target to activate max-power recovery boost. */
     public static double recoveryThresholdRPM   = 200.0;
     /** Motor power (0.0 to 1.0) applied during fast recovery boost. */
     public static double recoveryPower          = 1.0;
@@ -71,6 +75,7 @@ public class TurretShooterSubsystem extends SubsystemBase {
     // ── Hardware & State ──────────────────────────────────────────────────────
     private final DcMotorEx shooterMotor1;
     private final DcMotorEx shooterMotor2;
+    private final MotorGroup shooterMotorGroup;
     private final Telemetry telemetry;
 
     private ShooterState state = ShooterState.IDLE;
@@ -96,11 +101,13 @@ public class TurretShooterSubsystem extends SubsystemBase {
 
         // Try primary motor1Name (fallback to legacy "shooterMotor" if "shooterMotor1" is absent)
         DcMotorEx m1 = null;
+        String m1HardwareName = motor1Name;
         try {
             m1 = hardwareMap.get(DcMotorEx.class, motor1Name);
         } catch (Exception e) {
             try {
                 m1 = hardwareMap.get(DcMotorEx.class, "shooterMotor");
+                m1HardwareName = "shooterMotor";
             } catch (Exception ignored) {}
         }
         this.shooterMotor1 = m1;
@@ -112,18 +119,39 @@ public class TurretShooterSubsystem extends SubsystemBase {
         } catch (Exception ignored) {}
         this.shooterMotor2 = m2;
 
-        // Configure Motor 1
+        // Configure Motor 1 hardware
         if (shooterMotor1 != null) {
             shooterMotor1.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
             shooterMotor1.setDirection(MOTOR_1_DIRECTION);
             shooterMotor1.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         }
 
-        // Configure Motor 2
+        // Configure Motor 2 hardware
         if (shooterMotor2 != null) {
             shooterMotor2.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
             shooterMotor2.setDirection(MOTOR_2_DIRECTION);
             shooterMotor2.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        }
+
+        // Join both motors into an FTCLib MotorGroup for synchronized control
+        Motor ftcMotor1 = (shooterMotor1 != null) ? new Motor(hardwareMap, m1HardwareName) : null;
+        Motor ftcMotor2 = (shooterMotor2 != null) ? new Motor(hardwareMap, motor2Name) : null;
+
+        if (ftcMotor1 != null && ftcMotor2 != null) {
+            ftcMotor1.setInverted(MOTOR_1_DIRECTION == DcMotorSimple.Direction.REVERSE);
+            ftcMotor2.setInverted(MOTOR_2_DIRECTION == DcMotorSimple.Direction.REVERSE);
+            shooterMotorGroup = new MotorGroup(ftcMotor1, ftcMotor2);
+            shooterMotorGroup.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
+        } else if (ftcMotor1 != null) {
+            ftcMotor1.setInverted(MOTOR_1_DIRECTION == DcMotorSimple.Direction.REVERSE);
+            shooterMotorGroup = new MotorGroup(ftcMotor1);
+            shooterMotorGroup.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
+        } else if (ftcMotor2 != null) {
+            ftcMotor2.setInverted(MOTOR_2_DIRECTION == DcMotorSimple.Direction.REVERSE);
+            shooterMotorGroup = new MotorGroup(ftcMotor2);
+            shooterMotorGroup.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
+        } else {
+            shooterMotorGroup = null;
         }
 
         lastTimeNanos = System.nanoTime();
@@ -162,7 +190,6 @@ public class TurretShooterSubsystem extends SubsystemBase {
             stop();
             return;
         }
-        // Scale trigger input (0.05..1.0) to target velocity
         double target = outtakeVelocityShort + (triggerVal * (outtakeVelocityLong - outtakeVelocityShort));
         setTargetVelocity(target);
     }
@@ -174,8 +201,19 @@ public class TurretShooterSubsystem extends SubsystemBase {
         this.lastError = 0.0;
         this.isRecoveryActive = false;
         this.state = ShooterState.IDLE;
-        if (shooterMotor1 != null) shooterMotor1.setPower(0.0);
-        if (shooterMotor2 != null) shooterMotor2.setPower(0.0);
+        setMotorPower(0.0);
+    }
+
+    /**
+     * Set synchronized power to joined shooter motor group.
+     */
+    private void setMotorPower(double power) {
+        if (shooterMotorGroup != null) {
+            shooterMotorGroup.set(power);
+        } else {
+            if (shooterMotor1 != null) shooterMotor1.setPower(power);
+            if (shooterMotor2 != null) shooterMotor2.setPower(power);
+        }
     }
 
     // ───────────────────────────── Accessors & Encoder Readers ────────────────
@@ -267,8 +305,7 @@ public class TurretShooterSubsystem extends SubsystemBase {
         lastTimeNanos = nowNanos;
 
         if (!isSpinning || targetVelocity <= 0) {
-            if (shooterMotor1 != null) shooterMotor1.setPower(0.0);
-            if (shooterMotor2 != null) shooterMotor2.setPower(0.0);
+            setMotorPower(0.0);
             integralSum = 0.0;
             lastError = 0.0;
             isRecoveryActive = false;
@@ -349,12 +386,12 @@ public class TurretShooterSubsystem extends SubsystemBase {
                 }
             }
 
-            // Command power to both dual flywheel motors
-            if (shooterMotor1 != null) shooterMotor1.setPower(power);
-            if (shooterMotor2 != null) shooterMotor2.setPower(power);
+            // Command synchronized power to joined motor group
+            setMotorPower(power);
         }
 
         if (telemetry != null) {
+            telemetry.addData("Shooter Group Active", (shooterMotorGroup != null));
             telemetry.addData("Shooter M1 Found", (shooterMotor1 != null));
             telemetry.addData("Shooter M2 Found", (shooterMotor2 != null));
             telemetry.addData("Shooter State", state);

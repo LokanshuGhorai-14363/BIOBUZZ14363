@@ -201,18 +201,16 @@ public abstract class VisionTeleOp extends CommandOpMode {
             intakeSubsystem.stop();
         });
 
-        // ── B Button (Shoot Button): Lower Flower Mech + Intake + Transfer + Shooter Flywheel ──
+        // ── B Button (Shoot Button): Intake + Transfer + Shooter Flywheel (No Flower Servo) ──
         new GamepadButton(driverGamepad, GamepadKeys.Button.B)
                 .whileHeld(() -> {
                     if (!turretShooterSubsystem.isSpinning()) {
                         spinUpFlywheelGuaranteed();
                     }
-                    flowerSubsystem.setAngle90();
                     intakeSubsystem.spinIn(1.0);
                     transferSubsystem.spinProportional(0.75);
                 })
                 .whenReleased(() -> {
-                    flowerSubsystem.setAngle0();
                     intakeSubsystem.stop();
                     transferSubsystem.stop();
                 });

@@ -255,15 +255,13 @@ public class ShooterTuningTeleOp extends CommandOpMode {
                     }
                 });
 
-        // B Button (Hold to Shoot): Deploy Flower mech + Feed intake and transfer into shooter
+        // B Button (Hold to Shoot): Feed intake and transfer into shooter (No Flower Servo)
         new GamepadButton(driverGamepad, GamepadKeys.Button.B)
                 .whileHeld(() -> {
-                    flowerSubsystem.setAngle90();
                     intakeSubsystem.spinIn(1.0);
                     transferSubsystem.spinProportional(0.75);
                 })
                 .whenReleased(() -> {
-                    flowerSubsystem.setAngle0();
                     intakeSubsystem.stop();
                     transferSubsystem.stop();
                 });
