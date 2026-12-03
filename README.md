@@ -1,8 +1,25 @@
-# BIOBUZZ Team 14363 — Robot Controller Codebase (2026–2027)
+# RoboLobos Artemis (FTC #14363) — Robot Controller Codebase (2026–2027 BIOBUZZ)
 
-Official FTC Java repository for **BIOBUZZ Team 14363** competing in the **2026–2027 FIRST Tech Challenge season (BIOBUZZ)**. This software package is built on the FTC SDK 12.0.0 and utilizes the FTCLib Command-Based framework, Pedro Pathing 3.x motion algorithms, GoBilda Pinpoint dual-pod odometry, Axon MAX servo turret targeting, FTCLib `MotorGroup` dual-motor flywheel synchronization, and Flower mechanism deployment.
+Official FIRST Tech Challenge Java repository for **RoboLobos Artemis (Team #14363)** competing in the **2026–2027 FIRST Tech Challenge season: BIOBUZZ**. Inspired by the swiftness, laser-focused precision, and steady target tracking of Artemis, our software package combines high-speed Mecanum drive, closed-loop flywheel control, dynamic odometry turret tracking, and automated motion planning.
 
-> **Main Active Branch:** `comp 2` (Primary competition & active development branch)
+Built on the FTC SDK 12.0.0, this codebase utilizes the FTCLib Command-Based framework, Pedro Pathing 3.x motion algorithms, GoBilda Pinpoint dual-pod odometry, Axon MAX servo turret targeting, FTCLib `MotorGroup` dual-motor flywheel synchronization, and Flower mechanism deployment.
+
+> **Main Active Branch:** `comp 2` (Primary competition & active development branch for League Meet 2)
+
+---
+
+## FIRST Core Values & Team Culture
+
+**RoboLobos Artemis** is dedicated to engineering excellence, relentless iteration, and upholding the highest standards of the **FIRST Tech Challenge Core Values**:
+
+* **Gracious Professionalism®:** Competing fiercely on the field while treating every team, volunteer, and alliance partner with respect, kindness, and integrity.
+* **Coopertition®:** Collaborating and sharing knowledge with fellow teams, recognizing that we grow stronger together.
+* **Discovery:** Exploring new engineering concepts, control algorithms, and technical skills as continuous learners.
+* **Innovation:** Applying creative problem-solving, mathematical modeling, and persistence to overcome complex engineering challenges.
+* **Impact:** Applying our engineering knowledge and passion for STEM to inspire and enrich our community.
+* **Inclusion:** Embracing diverse perspectives, valuing every member's contribution, and fostering a welcoming environment.
+* **Teamwork:** Working together as a cohesive team where every individual's strengths elevate the team's shared goals.
+* **Fun:** Celebrating our technical breakthroughs, competition moments, and the joy of the FIRST journey!
 
 ---
 
@@ -25,19 +42,19 @@ Official FTC Java repository for **BIOBUZZ Team 14363** competing in the **2026�
 
 ## 1. Project Overview
 
-* **Team Name:** BIOBUZZ
-* **Team Number:** 14363
-* **Season:** 2026–2027 FIRST Tech Challenge
+* **Team Name:** RoboLobos Artemis
+* **FTC Team Number:** 14363
+* **FTC Season:** 2026–2027 FIRST Tech Challenge
 * **Game Name:** BIOBUZZ (Target Game Pieces: Pollen & Nectar)
 * **Main Active Branch:** `comp 2`
 
-Team 14363 BIOBUZZ operates a competition robot featuring a 4-wheel Mecanum drivetrain controlled via direct high-speed kinematics and GoBilda Pinpoint dual-pod odometry, a proportional analog intake subsystem (goBILDA 1100 RPM intake motor), a single-motor transfer mechanism powered by a goBILDA Yellow Jacket 1150 RPM motor, a dual-motor closed-loop PID flywheel shooter (2x goBILDA Yellow Jacket 6000 RPM motors joined via FTCLib `MotorGroup` to eliminate vibration) paired with a spring-loaded backboard, a 355° Axon MAX Mark 2 servo turret, a flower mechanism servo (`flowerServo`), and Pinpoint odometry-based goal targeting and turret tracking.
+**RoboLobos Artemis (Team #14363)** operates a competition robot featuring a 4-wheel Mecanum drivetrain controlled via direct high-speed kinematics with 7° steering vector trim and GoBilda Pinpoint dual-pod odometry, a proportional analog intake subsystem (goBILDA 1150 RPM intake motor), a single-motor transfer mechanism powered by a goBILDA Yellow Jacket 1150 RPM motor, a dual-motor closed-loop PID flywheel shooter (2x goBILDA Yellow Jacket 6000 RPM motors joined via FTCLib `MotorGroup` for zero vibration) paired with a spring-loaded backboard, a 355° Axon MAX Mark 2 servo turret, a flower mechanism servo (`flowerServo`), and Pinpoint odometry-based goal targeting and turret tracking.
 
 ---
 
 ## 2. Autonomous Routines & Scoring Potential
 
-Because the FTC competition field layout is perfectly symmetrical between the Red and Blue alliances, the active autonomous routines operate from the Red Alliance perspective using standard field coordinate conventions (Origin $(0,0)$ at bottom-left, $X$ horizontal downfield, $Y$ vertical).
+Because the FTC competition field layout is perfectly symmetrical between the Red and Blue alliances, the active autonomous routines operate from the Red Alliance perspective using standard field coordinate conventions (Origin $(0,0)$ at bottom-left, **X** horizontal downfield, **Y** vertical).
 
 ### 1. `twoTiptwoFlowerRed` (Primary 3-Element Auto)
 

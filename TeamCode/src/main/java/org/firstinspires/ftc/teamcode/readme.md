@@ -1,8 +1,25 @@
-# BIOBUZZ Team 14363 — Robot Controller Codebase (2026–2027)
+# RoboLobos Artemis (FTC #14363) — Robot Controller Codebase (2026–2027 BIOBUZZ)
 
-Official FTC Java repository for **BIOBUZZ Team 14363** competing in the **2026–2027 FIRST Tech Challenge season (BIOBUZZ)**. This software package is built on the FTC SDK 12.0.0 and utilizes the FTCLib Command-Based framework, Pedro Pathing 3.x motion algorithms, GoBilda Pinpoint dual-pod odometry, Axon MAX servo turret targeting, FTCLib `MotorGroup` dual-motor flywheel synchronization, and Flower mechanism deployment.
+Official FIRST Tech Challenge Java repository for **RoboLobos Artemis (Team #14363)** competing in the **2026–2027 FIRST Tech Challenge season: BIOBUZZ**. Inspired by the swiftness, laser-focused precision, and steady target tracking of Artemis, our software package combines high-speed Mecanum drive, closed-loop flywheel control, dynamic odometry turret tracking, and automated motion planning.
 
-> **Main Active Branch:** `comp 2` (Primary competition & active development branch)
+Built on the FTC SDK 12.0.0, this codebase utilizes the FTCLib Command-Based framework, Pedro Pathing 3.x motion algorithms, GoBilda Pinpoint dual-pod odometry, Axon MAX servo turret targeting, FTCLib `MotorGroup` dual-motor flywheel synchronization, and Flower mechanism deployment.
+
+> **Main Active Branch:** `comp 2` (Primary competition & active development branch for League Meet 2)
+
+---
+
+## FIRST Core Values & Team Culture
+
+**RoboLobos Artemis** is dedicated to engineering excellence, relentless iteration, and upholding the highest standards of the **FIRST Tech Challenge Core Values**:
+
+* **Gracious Professionalism®:** Competing fiercely on the field while treating every team, volunteer, and alliance partner with respect, kindness, and integrity.
+* **Coopertition®:** Collaborating and sharing knowledge with fellow teams, recognizing that we grow stronger together.
+* **Discovery:** Exploring new engineering concepts, control algorithms, and technical skills as continuous learners.
+* **Innovation:** Applying creative problem-solving, mathematical modeling, and persistence to overcome complex engineering challenges.
+* **Impact:** Applying our engineering knowledge and passion for STEM to inspire and enrich our community.
+* **Inclusion:** Embracing diverse perspectives, valuing every member's contribution, and fostering a welcoming environment.
+* **Teamwork:** Working together as a cohesive team where every individual's strengths elevate the team's shared goals.
+* **Fun:** Celebrating our technical breakthroughs, competition moments, and the joy of the FIRST journey!
 
 ---
 
@@ -14,23 +31,24 @@ Official FTC Java repository for **BIOBUZZ Team 14363** competing in the **2026�
 4. [OpModes](#4-opmodes)
 5. [Pinpoint Odometry Goal Aiming & Pose Storage](#5-pinpoint-odometry-goal-aiming--pose-storage)
 6. [Subsystems](#6-subsystems)
-7. [Shooter / Outtake Velocity Config](#7-shooter--outtake-velocity-config)
-8. [Drive Configuration](#8-drive-configuration)
-9. [Library / Dependency Versions](#9-library--dependency-versions)
-10. [Hardware Summary Table](#10-hardware-summary-table)
-11. [Branch Structure](#11-branch-structure)
+7. [Configurable Variables & FTC Dashboard Panels](#7-configurable-variables--ftc-dashboard-panels)
+8. [Shooter / Outtake Velocity Config](#8-shooter--outtake-velocity-config)
+9. [Drive Configuration](#9-drive-configuration)
+10. [Library / Dependency Versions](#10-library--dependency-versions)
+11. [Hardware Summary Table](#11-hardware-summary-table)
+12. [Branch Structure](#12-branch-structure)
 
 ---
 
 ## 1. Project Overview
 
-* **Team Name:** BIOBUZZ
-* **Team Number:** 14363
-* **Season:** 2026–2027 FIRST Tech Challenge
+* **Team Name:** RoboLobos Artemis
+* **FTC Team Number:** 14363
+* **FTC Season:** 2026–2027 FIRST Tech Challenge
 * **Game Name:** BIOBUZZ (Target Game Pieces: Pollen & Nectar)
 * **Main Active Branch:** `comp 2`
 
-Team 14363 BIOBUZZ operates a competition robot featuring a 4-wheel Mecanum drivetrain controlled via direct high-speed kinematics and GoBilda Pinpoint dual-pod odometry, a proportional analog intake subsystem (goBILDA 1100 RPM intake motor), a single-motor transfer mechanism powered by a goBILDA Yellow Jacket 1150 RPM motor, a dual-motor closed-loop PID flywheel shooter (2x goBILDA Yellow Jacket 6000 RPM motors joined via FTCLib `MotorGroup` to eliminate vibration) paired with a spring-loaded backboard, a 355° Axon MAX Mark 2 servo turret, a flower mechanism servo (`flowerServo`), and Pinpoint odometry-based goal targeting and turret tracking.
+**RoboLobos Artemis (Team #14363)** operates a competition robot featuring a 4-wheel Mecanum drivetrain controlled via direct high-speed kinematics with 7° steering vector trim and GoBilda Pinpoint dual-pod odometry, a proportional analog intake subsystem (goBILDA 1100 RPM intake motor), a single-motor transfer mechanism powered by a goBILDA Yellow Jacket 1150 RPM motor, a dual-motor closed-loop PID flywheel shooter (2x goBILDA Yellow Jacket 6000 RPM motors joined via FTCLib `MotorGroup` for zero vibration) paired with a spring-loaded backboard, a 355° Axon MAX Mark 2 servo turret, a flower mechanism servo (`flowerServo`), and Pinpoint odometry-based goal targeting and turret tracking.
 
 ---
 
@@ -149,7 +167,59 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
 
 ---
 
-## 7. Shooter / Outtake Velocity Config
+## 7. Configurable Variables & FTC Dashboard Panels
+
+The codebase uses `@Configurable` annotations on key subsystem and utility classes. All `public static` fields in these classes appear automatically in the **FTC Dashboard** or configuration panels for real-time live tuning without recompiling.
+
+### 1. Drivetrain Calibration (`DriveSubsystem`)
+* **`STEER_TRIM_DEG`** (Default: `7.0`): Steering vector trim offset in degrees. Rotates joystick translation inputs to compensate for physical chassis drift/bias so that pushing the stick straight UP drives the robot 100% straight.
+* **`LEFT_FRONT_SCALAR`** (Default: `1.0`): Power multiplier for the front-left wheel motor.
+* **`RIGHT_FRONT_SCALAR`** (Default: `1.0`): Power multiplier for the front-right wheel motor.
+* **`LEFT_REAR_SCALAR`** (Default: `1.0`): Power multiplier for the rear-left wheel motor.
+* **`RIGHT_REAR_SCALAR`** (Default: `1.0`): Power multiplier for the rear-right wheel motor.
+
+### 2. Shooter Flywheel Closed-Loop Tuning (`TurretShooterSubsystem`)
+* **`outtakeVelocityShort`** (Default: `2193.33` ticks/sec ~ 4700 RPM): Target velocity for close-range shots.
+* **`outtakeVelocityLong`** (Default: `2800.0` ticks/sec ~ 6000 RPM): Target velocity for long-range shots.
+* **`kP`** (Default: `0.0004`): Proportional velocity PID loop gain.
+* **`kI`** (Default: `0.00005`): Integral velocity PID loop gain.
+* **`kD`** (Default: `0.00002`): Derivative velocity PID loop gain.
+* **`maxI`** (Default: `0.05`): Integral anti-windup clamping limit.
+* **`kS`** (Default: `0.015`): Static friction feedforward offset power to overcome motor cogging.
+* **`kV`** (Default: `0.000275`): Velocity feedforward multiplier for steady-state velocity output.
+* **`useRecoveryBoost`** (Default: `false`): Toggle for bang-bang max-power acceleration boost during rapid ball exit.
+* **`recoveryThresholdRPM`** (Default: `200.0` RPM): RPM drop threshold below target to trigger recovery boost.
+* **`recoveryPower`** (Default: `1.0`): Motor power applied during fast post-shot recovery boost.
+
+### 3. HIVE Goal Tracking & Auto-Aim (`HiveGoalTracker`)
+* **`HEADING_kP`** (Default: `1.2`): Proportional gain for chassis auto-aim heading alignment to active HIVE goal.
+* **`HEADING_kI`** (Default: `0.0`): Integral gain for chassis auto-aim heading alignment.
+* **`HEADING_kD`** (Default: `0.08`): Derivative gain for damping chassis rotation overshoot.
+* **`DIST_MIN_IN`** (Default: `12.0"`) & **`DIST_MAX_IN`** (Default: `72.0"`): Distance bounds for dynamic flywheel velocity auto-scaling.
+* **`VEL_MIN_TPS`** (Default: `925.0` ticks/sec) & **`VEL_MAX_TPS`** (Default: `1075.0` ticks/sec): Min and max launch velocity bounds mapped linearly across the distance range.
+* **`HYSTERESIS_BAND`** (Default: `1.5"`): Half-width hysteresis band around $X = 72.0\text{ in}$ to prevent target flickering between Near and Far goals.
+
+### 4. Projectile Ballistics Modeling (`BallisticsConfig`)
+* **`GRAVITY_IN_S2`** (Default: `386.09` in/s²): Gravitational acceleration constant.
+* **`DRAG_COMPENSATION_FACTOR`** (Default: `1.00`): Velocity multiplier (1.0 to 2.0) to compensate for aerodynamic drag.
+* **`TARGET_HEIGHT_IN`** (Default: `36.0"`): Vertical height of HIVE goal entry center above floor.
+* **`LAUNCH_HEIGHT_IN`** (Default: `10.0"`): Vertical height of flywheel release point above floor.
+* **`TARGET_DEPTH_OFFSET_IN`** (Default: `3.0"`): Horizontal depth offset added to goal distance to land inside goal bucket.
+* **`LAUNCH_ANGLE_DEG`** (Default: `45.0°`): Fixed hood mechanical launch angle above horizontal.
+* **`DISTANCE_OFFSET_IN`** (Default: `0.0"`) & **`DISTANCE_SCALE_FACTOR`** (Default: `1.00`): Distance calibration offsets for localizer tuning.
+* **`LAUNCH_EFFICIENCY`** (Default: `0.50`): Surface speed to projectile exit velocity transfer fraction.
+* **`TUNING_RPM_MULTIPLIER`** (Default: `1.00`) & **`TUNING_RPM_OFFSET`** (Default: `0.0`): Empirical RPM scale and offset adjustments.
+
+### 5. Vision Sensor Offset & Aiming (`LimelightSubsystem`)
+* **`LIMELIGHT_X_OFFSET`** (Default: `+4.913"`): Limelight 3A lens X mounting position relative to robot center.
+* **`LIMELIGHT_Y_OFFSET`** (Default: `-6.0965"`): Limelight 3A lens Y mounting position relative to robot center.
+* **`LIMELIGHT_Z_OFFSET`** (Default: `+6.500"`): Limelight 3A lens height above the floor.
+* **`LIMELIGHT_PITCH_DEG`** (Default: `+45.0°`): Camera tilt angle back from vertical.
+* **`TARGET_HEIGHT_INCHES`** (Default: `36.0"`): Target goal entry center height above floor.
+
+---
+
+## 8. Shooter / Outtake Velocity Config
 
 | Parameter | Value | Specification / Description |
 | --- | --- | --- |
@@ -169,7 +239,7 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
 
 ---
 
-## 8. Drive Configuration
+## 9. Drive Configuration
 
 | Parameter | Configuration Value | Details |
 | --- | --- | --- |
@@ -185,7 +255,7 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
 
 ---
 
-## 9. Library / Dependency Versions
+## 10. Library / Dependency Versions
 
 | Library / Framework | Dependency Group & Artifact | Version | Notes |
 | --- | --- | --- | --- |
@@ -197,7 +267,7 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
 
 ---
 
-## 10. Hardware Summary Table
+## 11. Hardware Summary Table
 
 | Device Name (HardwareMap Config) | Device Type / Class | Subsystem / Function |
 | --- | --- | --- |
