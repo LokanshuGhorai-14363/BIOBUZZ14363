@@ -48,7 +48,7 @@ Built on the FTC SDK 12.0.0, this codebase utilizes the FTCLib Command-Based fra
 * **Game Name:** BIOBUZZ (Target Game Pieces: Pollen & Nectar)
 * **Main Active Branch:** `comp 2`
 
-**RoboLobos Artemis (Team #14363)** operates a competition robot featuring a 4-wheel Mecanum drivetrain controlled via direct high-speed kinematics with 7° steering vector trim and GoBilda Pinpoint dual-pod odometry, a proportional analog intake subsystem (goBILDA 1100 RPM intake motor), a single-motor transfer mechanism powered by a goBILDA Yellow Jacket 1150 RPM motor, a dual-motor closed-loop PID flywheel shooter (2x goBILDA Yellow Jacket 6000 RPM motors joined via FTCLib `MotorGroup` for zero vibration) paired with a spring-loaded backboard, a 355° Axon MAX Mark 2 servo turret, a flower mechanism servo (`flowerServo`), and Pinpoint odometry-based goal targeting and turret tracking.
+**RoboLobos Artemis (Team #14363)** operates a competition robot featuring a 4-wheel Mecanum drivetrain controlled via direct high-speed kinematics with 7° steering vector trim and GoBilda Pinpoint dual-pod odometry, a proportional analog intake subsystem (goBILDA 1150 RPM intake motor), a single-motor transfer mechanism powered by a goBILDA Yellow Jacket 1150 RPM motor, a dual-motor closed-loop PID flywheel shooter (2x goBILDA Yellow Jacket 6000 RPM motors joined via FTCLib `MotorGroup` for zero vibration) paired with a spring-loaded backboard, a 355° Axon MAX Mark 2 servo turret, a flower mechanism servo (`flowerServo`), and Pinpoint odometry-based goal targeting and turret tracking.
 
 ---
 
@@ -56,37 +56,58 @@ Built on the FTC SDK 12.0.0, this codebase utilizes the FTCLib Command-Based fra
 
 Because the FTC competition field layout is perfectly symmetrical between the Red and Blue alliances, the active autonomous routines operate from the Red Alliance perspective using standard field coordinate conventions (Origin $(0,0)$ at bottom-left, $X$ horizontal downfield, $Y$ vertical).
 
-### 1. `twoTiptwoFlowerRed` (Primary 3-Element Auto)
+### 1. `max points possible` (`MaxPointsPossibleRed.java`)
+
+* **Maximum Gamepiece Scoring Potential:** **4 Gamepieces** (1 Preload + 3 Waypoint Shots)
+* **Description & Routine Breakdown:**
+  1. **Preload Shoot (at `start (62.6", 7.81", 90°)`):**
+     * Turret continuously auto-aims at the Red HIVE goal.
+     * Robot remains **completely stopped** and shoots the initial preloaded gamepiece.
+  2. **Path 1 & 1_2 (`start` → `point1` → `path1Way`):**
+     * Drives straightened single-axis lines (`path1` along $X = 62.6\text{ in}$ and `path1_2` along $Y = 18.5\text{ in}$) to eliminate micro-strafing.
+  3. **Path 3 (`path1Way` → `point3`):**
+     * Drives `path3` while continuously intaking.
+  4. **Path 4 & Score 2 (at `point4 (57.6", 118.5", 270°)`):**
+     * Drives curve `path4` to `point4`. Robot stops and **shoots full collected load**.
+  5. **Path 5 & Flower 1 Down (at `point5 (22.6", 47.0", 180°)`):**
+     * Drives curve `path5` to `point5`. Deploys flower mechanism down ($90^\circ$) and starts intake.
+  6. **Path 6 & 7 & Flower 1 Up (to `point7`):**
+     * Drives straightened linear paths `path6` and `path7` along $Y = 47.0\text{ in}$ while intaking. At `point7`, raises flower mechanism UP ($0^\circ$).
+  7. **Path 8 & Score 3 (at `point8 (57.3", 118.5", 270°)`):**
+     * Drives curve `path8` to `point8`. Robot stops and **shoots collected load**.
+  8. **Flower 2 Down & Path 9:**
+     * Deploys flower mechanism down ($90^\circ$) **before starting Path 9**, then drives `path9` while intaking.
+  9. **Path 10 & Score 4 (80% Speed at `point10 (58.4", 22.6", 90°)`):**
+     * Drives curve `path10` at **80% max speed**. Robot stops at `point10` and **shoots collected load**.
+  10. **Path 11 & 12 (80% Speed to Park at `point12 (9.9", 118.25", 0°)`):**
+      * Drives straightened vertical line `path11` along $X = 58.4\text{ in}$ at **80% speed**, then drives horizontal line `path12` along $Y = 118.25\text{ in}$ to final park position. Saves final pose to `PoseStorage` for TeleOp handoff.
+
+### 2. `twoTiptwoFlowerRed` (Primary 3-Element Auto)
 
 * **Maximum Gamepiece Scoring Potential:** **3 Gamepieces** (1 Preload + 2 Flower Elements)
 * **Description & Routine Breakdown:**
-  1. **Preload Shoot (at `start (62.4", 7.86", 0°)`):**
-     * Turret auto-aims at the Red HIVE goal $(60", 60")$.
-     * Robot remains **completely stopped** and shoots the initial preloaded gamepiece.
-  2. **Path 1 (`start` → `point1 (11.6", 46.8", -178.9°)`):**
-     * Follows curve trajectory `path1`.
-     * As the robot nears `point1` ($\le 6.0\text{ in}$ remaining), the Flower Servo deploys down ($90^\circ$) and intake begins spinning 5 inches before stopping.
+  1. **Preload Shoot (at `start (62.4", 7.86", 90°)`):**
+     * Turret auto-aims at Red HIVE goal while **completely stopped** and shoots initial preloaded gamepiece.
+  2. **Path 1 (`start` → `point1 (11.6", 46.81", -178.9°)`):**
+     * Follows curve trajectory `path1`. Flower Servo deploys down ($90^\circ$) and intake starts 5 inches before path end.
   3. **Flower 1 Intake (at `point1`):**
-     * Robot stops at `point1`. Intake collects the Flower 1 element for **2.5 seconds** ($2500\text{ ms}$).
-  4. **Path 2 (`point1` → `point2 (18.9", 46.8", -180°)`):**
-     * Drives straight line `path2`. At `point2`, the Flower Servo retracts back UP ($0^\circ$) and intake stops.
+     * Robot stops at `point1`. Intake collects Flower 1 element for **2.5 seconds** ($2500\text{ ms}$).
+  4. **Path 2 (`point1` → `point2 (18.9", 46.81", -180°)`):**
+     * Drives straightened line `path2` along $Y = 46.81\text{ in}$ (0 strafe). At `point2`, Flower Servo retracts back UP ($0^\circ$) and intake stops.
   5. **Path 3 (`point3Start` → `point3 (59.4", 119.0", 270°)`):**
-     * Follows curve trajectory `path3`.
-  6. **Score 2 (at `point3`):**
-     * Robot stops at `point3`. Turret auto-aims at Red HIVE goal and **shoots the Flower 1 gamepiece**.
-  7. **Path 4 (`point4Start` → `point4 (46.3", 128.3", 90°)`):**
-     * Follows curve trajectory `path4`.
-     * As the robot nears `point4` ($\le 6.0\text{ in}$ remaining), the Flower Servo deploys down ($90^\circ$) and intake begins spinning 5 inches before stopping.
-  8. **Flower 2 Intake (at `point4`):**
-     * Robot stops at `point4`. Intake collects the Flower 2 element for **2.5 seconds** ($2500\text{ ms}$).
-  9. **Path 5 (`point4` → `point5 (46.4", 118.4", 90°)`):**
-     * Drives straight line `path5`. At `point5`, the Flower Servo retracts back UP ($0^\circ$) and intake stops.
-  10. **Score 3 (at `point5` before Path 6):**
-      * Robot stops at `point5`. Turret auto-aims at Red HIVE goal and **shoots the Flower 2 gamepiece**.
-  11. **Path 6 (`point6Start` → `point6 (10.8", 118.0", 180°)`):**
-      * Drives line `path6` to final park position at `point6` and saves final pose to `PoseStorage` for TeleOp handoff.
+     * Follows curve `path3`. Robot stops at `point3` and **shoots Flower 1 gamepiece**.
+  6. **Path 4 (`point4Start` → `point4 (46.36", 128.31", 90°)`):**
+     * Follows curve `path4`. Flower Servo deploys down ($90^\circ$) and intake starts 5 inches before path end.
+  7. **Flower 2 Intake (at `point4`):**
+     * Robot stops at `point4`. Intake collects Flower 2 element for **2.5 seconds** ($2500\text{ ms}$).
+  8. **Path 5 (`point4` → `point5 (46.36", 118.2", 90°)`):**
+     * Drives straightened vertical line `path5` along $X = 46.36\text{ in}$ (0 strafe). At `point5`, Flower Servo retracts back UP ($0^\circ$) and intake stops.
+  9. **Score 3 (at `point5` before Path 6):**
+      * Robot stops at `point5` and **shoots Flower 2 gamepiece**.
+  10. **Path 6 (`point6Start` → `point6 (10.8", 118.2", 180°)`):**
+      * Drives straightened line `path6` along $Y = 118.2\text{ in}$ (0 strafe) to final park position and saves pose to `PoseStorage`.
 
-### 2. `ShootAndParkRed` (Baseline 1-Element Auto)
+### 3. `ShootAndParkRed` (Baseline 1-Element Auto)
 
 * **Maximum Gamepiece Scoring Potential:** **1 Gamepiece** (1 Preload)
 * **Description & Routine Breakdown:**
@@ -96,6 +117,7 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
 ### Autonomous Guarantees
 * **Stationary Shooting:** The robot shoots **only when completely stopped** at designated waypoints to ensure 100% accuracy.
 * **Continuous Turret Goal Aiming:** `trackGoalAndAim()` runs continuously on every loop iteration, keeping the turret continuously pointed at the Red HIVE goal while driving and while stopped.
+* **Zero Strafe Straight Paths:** All linear paths are aligned along single coordinate axes ($X$ or $Y$) to eliminate micro-strafing.
 
 ---
 
@@ -132,7 +154,8 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
 
 | Class Name | Annotation & Group | Type | Description |
 | --- | --- | --- | --- |
-| `twoTiptwoFlowerRed` | `@Autonomous(name = "twoTiptwoFlowerRed", group = "Autonomous")` | Autonomous | Primary Red Alliance 6-path trajectory (3 gamepieces max potential). Preload shoot, 2 Flower intakes (2.5s each with pre-deploy 5" before path end), 2 waypoint shots while stopped, and final park. Saves pose for TeleOp handoff. |
+| `MaxPointsPossibleRed` | `@Autonomous(name = "max points possible", group = "Autonomous")` | Autonomous | Comprehensive 12-path Red Alliance trajectory (4 gamepieces max potential). Preload shoot, 3 Flower intakes, 3 waypoint shots while stopped, 80% speed scaling on Path 10 & 11, zero-strafe linear paths, and final park. |
+| `twoTiptwoFlowerRed` | `@Autonomous(name = "twoTiptwoFlowerRed", group = "Autonomous")` | Autonomous | Primary Red Alliance 6-path trajectory (3 gamepieces max potential). Preload shoot, 2 Flower intakes (2.5s each with pre-deploy 5" before path end), 2 waypoint shots while stopped, zero-strafe linear paths, and final park. |
 | `ShootAndParkRed` | `@Autonomous(name = "ShootAndParkRed", group = "Autonomous")` | Autonomous | Baseline Red Alliance autonomous routine (1 gamepiece max potential). Shoots preloaded element while stopped and parks in tile zone. Saves pose for TeleOp handoff. |
 | `RedVisionTeleOp` | `@TeleOp(name = "Red Vision TeleOp", group = "Competition")` | TeleOp | Competition TeleOp for Red Alliance featuring high-speed direct Mecanum drive with 7° steering vector trim (`STEER_TRIM_DEG = 7.0`), automated Pinpoint odometry turret tracking, and dynamic flywheel velocity. |
 | `RedLimelightVisionTeleOp` | `@TeleOp(name = "Red Limelight TeleOp", group = "Competition")` | TeleOp | Competition TeleOp integrating Limelight 3A vision targeting with Pinpoint odometry fallback. |
@@ -148,7 +171,7 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
 
 | Component / Class | Mechanism / Sensor | Capabilities | OpModes Used In | Field Goals & Parameters |
 | --- | --- | --- | --- | --- |
-| `VisionSubsystem` & `HiveGoalTracker` | GoBilda Pinpoint Odometry (`DriveSubsystem`) | Real-time robot pose estimation, active goal selection with 1.5" hysteresis, Euclidean distance calculation, and field-relative turret auto-aiming. | `RedVisionTeleOp`, `twoTiptwoFlowerRed`, `ShootAndParkRed` | Red Goals: (60in, 60in) & (84in, 60in)<br>Blue Goals: (60in, 84in) & (84in, 84in) |
+| `VisionSubsystem` & `HiveGoalTracker` | GoBilda Pinpoint Odometry (`DriveSubsystem`) | Real-time robot pose estimation, active goal selection with 1.5" hysteresis, Euclidean distance calculation, and field-relative turret auto-aiming. | `RedVisionTeleOp`, `MaxPointsPossibleRed`, `twoTiptwoFlowerRed`, `ShootAndParkRed` | Red Goals: (60in, 60in) & (84in, 60in)<br>Blue Goals: (60in, 84in) & (84in, 84in) |
 | `PoseStorage` (`util.PoseStorage`) | Static Pose Container | Stores `public static Pose currentPose` saved at the end of Autonomous for seamless handoff to TeleOp. | All Autonomous & TeleOp OpModes | Fallback to default starting pose if Autonomous is skipped |
 
 ---

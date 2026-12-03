@@ -66,22 +66,22 @@ public class twoTiptwoFlowerRed extends OpMode {
     private static final long FLOWER_INTAKE_DURATION_MS = 2500; // 2.5 seconds
     private static final long SERVO_RAISE_DURATION_MS   = 300;
 
-    // ── Poses & Waypoints ─────────────────────────────────────────────────────
+    // ── Poses & Waypoints (Optimized & Straightened for 0 Strafe on Linear Paths) ──
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
     private final Pose start          = poseFactory.of(62.3992, 7.8634, 90.0);
-    private final Pose point1         = poseFactory.of(11.5965, 46.8105, -178.9197);
+    private final Pose point1         = poseFactory.of(11.5965, 46.81, -178.9197);
     private final Pose point1Control1 = poseFactory.of(57.7245, 47.6804, 0.0);
-    private final Pose point2         = poseFactory.of(18.9299, 46.815, -179.965);
-    private final Pose point3Start    = poseFactory.of(18.9299, 46.815, -180.0);
+    private final Pose point2         = poseFactory.of(18.9299, 46.81, -179.965);
+    private final Pose point3Start    = poseFactory.of(18.9299, 46.81, -180.0);
     private final Pose point3         = poseFactory.of(59.4256, 119.0095, 270.0);
     private final Pose point3Control1 = poseFactory.of(30.2782, 104.7529, 0.0);
     private final Pose point4Start    = poseFactory.of(59.4256, 119.0095, 270.0);
-    private final Pose point4         = poseFactory.of(46.3362, 128.3101, 90.0);
+    private final Pose point4         = poseFactory.of(46.36, 128.3101, 90.0);
     private final Pose point4Control1 = poseFactory.of(46.033, 116.4712, 0.0);
-    private final Pose point5         = poseFactory.of(46.3818, 118.4409, 90.0);
-    private final Pose point6Start    = poseFactory.of(46.3818, 118.4409, 270.0);
-    private final Pose point6         = poseFactory.of(10.7931, 118.011, 180.0);
+    private final Pose point5         = poseFactory.of(46.36, 118.2, 90.0);
+    private final Pose point6Start    = poseFactory.of(46.36, 118.2, 270.0);
+    private final Pose point6         = poseFactory.of(10.7931, 118.2, 180.0);
 
     // ── Trajectory Paths ──────────────────────────────────────────────────────
     private Path path1;
