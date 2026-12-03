@@ -1,6 +1,7 @@
 package Subsystems;
 
 import com.arcrobotics.ftclib.command.SubsystemBase;
+import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.Servo;
@@ -12,41 +13,41 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
  * TurretSubsystem — Standard Positional Servo Control for Turret Mechanism.
  *
  * Hardware: 1 Axon MAX Mark 2 Servo ("turretServo") on Servo Port 0.
- * PWM Range: 500 µs to 2500 µs.
- * Center position: 0.50 (1500 µs) = 100° (straight forward).
+ * PWM Range: 500 µs to 2250 µs.
+ * Center position: 0.50 (1500 µs) = 0° (straight forward).
  */
+@Configurable
 public class TurretSubsystem extends SubsystemBase {
 
     private final Servo turretServo;
     private final Telemetry telemetry;
 
-    // Constants for physical turret sweep limits
-    public static final double MIN_ANGLE_DEG = 0.0;     // 100° Left of center
-    public static final double MAX_ANGLE_DEG = 200.0;   // 100° Right of center
-    public static final double INITIAL_ANGLE_DEG = 100.0; // Straight forward center
+    // Constants for physical turret sweep limits (-85° Left to +85° Right)
+    public static double MIN_ANGLE_DEG     = -85.0;  // 85° Left of center
+    public static double MAX_ANGLE_DEG     = 85.0;   // 85° Right of center
+    public static double INITIAL_ANGLE_DEG = 0.0;    // Straight forward center (0°)
 
-    // Axon MAX Mark 2 Servo physical rotation range across 500µs - 2500µs
+    // Axon MAX Mark 2 Servo physical rotation range across PWM_MIN_US - PWM_MAX_US
     public static double SERVO_PHYSICAL_RANGE_DEG = 355.0;
 
     /**
      * TURRET GEAR RATIO = (Turret Ring Gear Teeth / Servo Gear Teeth)
-     * Calibrated to 2.10526 so a 200° command rotates the physical turret a full 200° (200 / 95 = 2.10526).
      */
-    public static double TURRET_GEAR_RATIO = 2.10526;
+    public static double TURRET_GEAR_RATIO = 2.0;
 
     /**
      * SERVO CENTER POSITION (0.0 to 1.0)
-     * The PWM position corresponding to 100° (straight forward center).
-     * Standard PWM center is 0.50 (1500 µs).
+     * The PWM position corresponding to 0° (straight forward center).
+     * Standard PWM center is 0.50.
      */
     public static double SERVO_CENTER_POSITION = 0.50;
 
     // Standard Axon MAX Mark 2 Servo PWM limits (in microseconds)
-    public static final int PWM_MIN_US = 500;
-    public static final int PWM_MAX_US = 2500;
+    public static int PWM_MIN_US = 500;
+    public static int PWM_MAX_US = 2250;
 
-    // Invert servo movement direction if servo turns CW instead of CCW
-    public static boolean INVERT_SERVO = false;
+    // Invert servo movement direction
+    public static boolean INVERT_SERVO = true;
 
     private double currentTargetAngle = INITIAL_ANGLE_DEG;
 
@@ -55,20 +56,20 @@ public class TurretSubsystem extends SubsystemBase {
         
         this.turretServo = hardwareMap.get(Servo.class, "turretServo");
 
-        // Expand PWM range to 500µs - 2500µs for full Axon MAX 355° range
+        // Expand PWM range to 500µs - 2250µs
         if (turretServo instanceof ServoImplEx) {
             ((ServoImplEx) turretServo).setPwmRange(new PwmControl.PwmRange(PWM_MIN_US, PWM_MAX_US));
         }
 
-        // On initialization, command servo to 100° (straight forward center)
+        // On initialization, command servo to 0° (straight forward center)
         setAngle(INITIAL_ANGLE_DEG);
     }
 
     /**
      * Commands the turret to point at a specific target angle.
-     * Clamped strictly between 0° (100° Left) and 200° (100° Right).
+     * Clamped strictly between MIN_ANGLE_DEG (-85°) and MAX_ANGLE_DEG (+85°).
      *
-     * @param degrees The target angle in degrees (100° = straight forward).
+     * @param degrees The target angle in degrees (0° = straight forward).
      */
     public void setAngle(double degrees) {
         currentTargetAngle = Math.max(MIN_ANGLE_DEG, Math.min(MAX_ANGLE_DEG, degrees));
@@ -77,14 +78,18 @@ public class TurretSubsystem extends SubsystemBase {
 
     /**
      * Internal helper to calculate and output the PWM position to the servo.
-     * Maps 100° (center) to SERVO_CENTER_POSITION.
+     * Maps 0° (center) to SERVO_CENTER_POSITION.
      * Accounts for turret gear ratio reduction.
      */
     private void updateServoPosition() {
-        // Degrees relative to center (100°)
+        if (turretServo instanceof ServoImplEx) {
+            ((ServoImplEx) turretServo).setPwmRange(new PwmControl.PwmRange(PWM_MIN_US, PWM_MAX_US));
+        }
+
+        // Degrees relative to center (0°)
         double deltaTurretDeg = currentTargetAngle - INITIAL_ANGLE_DEG;
 
-        // Account for gear ratio (e.g., if turret gear is 3x larger than servo gear, servo must turn 3x more)
+        // Account for gear ratio
         double deltaServoDeg = deltaTurretDeg * TURRET_GEAR_RATIO;
 
         if (INVERT_SERVO) {

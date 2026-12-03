@@ -53,7 +53,7 @@ public class LimelightSubsystem extends SubsystemBase {
     // Target Goal Center Height (inches above floor)
     public static double TARGET_HEIGHT_INCHES = 36.0;
 
-    public static double TURRET_ZERO_OFFSET_DEG = 100.0;
+    public static double TURRET_ZERO_OFFSET_DEG = 0.0;
     public static boolean INVERT_TURRET_DIRECTION = true;
 
     public LimelightSubsystem(HardwareMap hardwareMap, Telemetry telemetry) {

@@ -45,8 +45,8 @@ public class VisionSubsystem extends SubsystemBase {
     public static final Pose BLUE_GARDEN_RELOCALIZE_POSE = new Pose(136.75, 80.75, Math.toRadians(180.0));
     public static final Pose TOP_LEFT_RELOCALIZE_POSE = new Pose(132.0, 12.0, Math.toRadians(180.0));
 
-    // Turret Zero / Center Offset in degrees (100.0° points straight forward relative to robot)
-    public static double TURRET_ZERO_OFFSET_DEG = 100.0;
+    // Turret Zero / Center Offset in degrees (0.0° points straight forward relative to robot)
+    public static double TURRET_ZERO_OFFSET_DEG = 0.0;
 
     // MUST be true so +CCW relative angle (target to left) turns turret left (< 100°)
     public static boolean INVERT_TURRET_DIRECTION = true;
