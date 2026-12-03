@@ -215,9 +215,10 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
 
 ---
 
-## 11. Branch Structure
+## 12. Branch Structure
 
-- **`comp 2`** (**Main Active Branch**): Primary competition and active development branch containing verified competition codebase.
+- **`comp 2`** (**Main Active Branch**): Primary competition branch created for **League Meet 2**. It branches directly off `comp 1` and builds upon its existing features with refactored high-speed field-centric drive, 7° steering vector trim, FTCLib `MotorGroup` dual-motor flywheel synchronization, 3-element autonomous routine (`twoTiptwoFlowerRed`), and streamlined single-perspective TeleOp.
+- **`comp 1`**: Baseline competition codebase used for **League Meet 1**. Serves as the foundation branch from which `comp 2` originated.
 - **`master`**: Production release branch.
 - **`odod-turret-detached`**: Development branch combining Pinpoint odometry localizer, turret subsystem tracking, and detached architecture.
 - **`moving-turret`**: Feature branch for dynamic on-the-fly turret goal tracking while driving.
