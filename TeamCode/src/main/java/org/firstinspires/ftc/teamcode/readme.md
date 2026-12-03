@@ -1,21 +1,24 @@
-    # BIOBUZZ Team 14363 — Robot Controller Codebase (2026–2027)
+# BIOBUZZ Team 14363 — Robot Controller Codebase (2026–2027)
 
-Official FTC Java repository for **BIOBUZZ Team 14363** competing in the **2026–2027 FIRST Tech Challenge season (BIOBUZZ)**. This software package is built on the FTC SDK 12.0.0 and utilizes the FTCLib Command-Based framework, Pedro Pathing 3.x motion algorithms, GoBilda Pinpoint dual-pod odometry, Axon MAX servo turret targeting, and Flower mechanism deployment.
+Official FTC Java repository for **BIOBUZZ Team 14363** competing in the **2026–2027 FIRST Tech Challenge season (BIOBUZZ)**. This software package is built on the FTC SDK 12.0.0 and utilizes the FTCLib Command-Based framework, Pedro Pathing 3.x motion algorithms, GoBilda Pinpoint dual-pod odometry, Axon MAX servo turret targeting, FTCLib `MotorGroup` dual-motor flywheel synchronization, and Flower mechanism deployment.
+
+> **Main Active Branch:** `comp 2` (Primary competition & active development branch)
 
 ---
 
 ## Table of Contents
 
 1. [Project Overview](#1-project-overview)
-2. [Gamepad Controls](#2-gamepad-controls)
-3. [OpModes](#3-opmodes)
-4. [Pinpoint Odometry Goal Aiming & Pose Storage](#4-pinpoint-odometry-goal-aiming--pose-storage)
-5. [Subsystems](#5-subsystems)
-6. [Shooter / Outtake Velocity Config](#6-shooter--outtake-velocity-config)
-7. [Drive Configuration](#7-drive-configuration)
-8. [Library / Dependency Versions](#8-library--dependency-versions)
-9. [Hardware Summary Table](#9-hardware-summary-table)
-10. [Branch Structure](#10-branch-structure)
+2. [Autonomous Routines & Scoring Potential](#2-autonomous-routines--scoring-potential)
+3. [Gamepad Controls](#3-gamepad-controls)
+4. [OpModes](#4-opmodes)
+5. [Pinpoint Odometry Goal Aiming & Pose Storage](#5-pinpoint-odometry-goal-aiming--pose-storage)
+6. [Subsystems](#6-subsystems)
+7. [Shooter / Outtake Velocity Config](#7-shooter--outtake-velocity-config)
+8. [Drive Configuration](#8-drive-configuration)
+9. [Library / Dependency Versions](#9-library--dependency-versions)
+10. [Hardware Summary Table](#10-hardware-summary-table)
+11. [Branch Structure](#11-branch-structure)
 
 ---
 
@@ -25,27 +28,76 @@ Official FTC Java repository for **BIOBUZZ Team 14363** competing in the **2026�
 * **Team Number:** 14363
 * **Season:** 2026–2027 FIRST Tech Challenge
 * **Game Name:** BIOBUZZ (Target Game Pieces: Pollen & Nectar)
+* **Main Active Branch:** `comp 2`
 
-Team 14363 BIOBUZZ operates a competition robot featuring a 4-wheel Mecanum drivetrain controlled via Pedro Pathing 3.x kinematics and GoBilda Pinpoint dual-pod odometry, a proportional analog intake subsystem (goBILDA 1100 RPM intake motor), a single-motor transfer mechanism powered by a goBILDA Yellow Jacket 1150 RPM motor, a single-motor closed-loop PID flywheel shooter (goBILDA Yellow Jacket 6000 RPM) paired with a spring-loaded backboard, a 355° Axon MAX Mark 2 servo turret, a flower mechanism servo (`flowerServo`), and Pinpoint odometry-based goal targeting and turret tracking.
+Team 14363 BIOBUZZ operates a competition robot featuring a 4-wheel Mecanum drivetrain controlled via direct high-speed kinematics and GoBilda Pinpoint dual-pod odometry, a proportional analog intake subsystem (goBILDA 1100 RPM intake motor), a single-motor transfer mechanism powered by a goBILDA Yellow Jacket 1150 RPM motor, a dual-motor closed-loop PID flywheel shooter (2x goBILDA Yellow Jacket 6000 RPM motors joined via FTCLib `MotorGroup` to eliminate vibration) paired with a spring-loaded backboard, a 355° Axon MAX Mark 2 servo turret, a flower mechanism servo (`flowerServo`), and Pinpoint odometry-based goal targeting and turret tracking.
 
 ---
 
-## 2. Gamepad Controls
+## 2. Autonomous Routines & Scoring Potential
+
+Because the FTC competition field layout is perfectly symmetrical between the Red and Blue alliances, the active autonomous routines operate from the Red Alliance perspective using standard field coordinate conventions (Origin $(0,0)$ at bottom-left, $X$ horizontal downfield, $Y$ vertical).
+
+### 1. `twoTiptwoFlowerRed` (Primary 3-Element Auto)
+
+* **Maximum Gamepiece Scoring Potential:** **3 Gamepieces** (1 Preload + 2 Flower Elements)
+* **Description & Routine Breakdown:**
+  1. **Preload Shoot (at `start (62.4", 7.86", 0°)`):**
+     * Turret auto-aims at the Red HIVE goal $(60", 60")$.
+     * Robot remains **completely stopped** and shoots the initial preloaded gamepiece.
+  2. **Path 1 (`start` → `point1 (11.6", 46.8", -178.9°)`):**
+     * Follows curve trajectory `path1`.
+     * As the robot nears `point1` ($\le 6.0\text{ in}$ remaining), the Flower Servo deploys down ($90^\circ$) and intake begins spinning 5 inches before stopping.
+  3. **Flower 1 Intake (at `point1`):**
+     * Robot stops at `point1`. Intake collects the Flower 1 element for **2.5 seconds** ($2500\text{ ms}$).
+  4. **Path 2 (`point1` → `point2 (18.9", 46.8", -180°)`):**
+     * Drives straight line `path2`. At `point2`, the Flower Servo retracts back UP ($0^\circ$) and intake stops.
+  5. **Path 3 (`point3Start` → `point3 (59.4", 119.0", 270°)`):**
+     * Follows curve trajectory `path3`.
+  6. **Score 2 (at `point3`):**
+     * Robot stops at `point3`. Turret auto-aims at Red HIVE goal and **shoots the Flower 1 gamepiece**.
+  7. **Path 4 (`point4Start` → `point4 (46.3", 128.3", 90°)`):**
+     * Follows curve trajectory `path4`.
+     * As the robot nears `point4` ($\le 6.0\text{ in}$ remaining), the Flower Servo deploys down ($90^\circ$) and intake begins spinning 5 inches before stopping.
+  8. **Flower 2 Intake (at `point4`):**
+     * Robot stops at `point4`. Intake collects the Flower 2 element for **2.5 seconds** ($2500\text{ ms}$).
+  9. **Path 5 (`point4` → `point5 (46.4", 118.4", 90°)`):**
+     * Drives straight line `path5`. At `point5`, the Flower Servo retracts back UP ($0^\circ$) and intake stops.
+  10. **Score 3 (at `point5` before Path 6):**
+      * Robot stops at `point5`. Turret auto-aims at Red HIVE goal and **shoots the Flower 2 gamepiece**.
+  11. **Path 6 (`point6Start` → `point6 (10.8", 118.0", 180°)`):**
+      * Drives line `path6` to final park position at `point6` and saves final pose to `PoseStorage` for TeleOp handoff.
+
+### 2. `ShootAndParkRed` (Baseline 1-Element Auto)
+
+* **Maximum Gamepiece Scoring Potential:** **1 Gamepiece** (1 Preload)
+* **Description & Routine Breakdown:**
+  1. **Preload Shoot:** Turret auto-aims at Red HIVE Goal while stationary at starting pose and shoots preloaded element.
+  2. **Park:** Drives straight trajectory to park position in designated tile zone and saves final pose for TeleOp handoff.
+
+### Autonomous Guarantees
+* **Stationary Shooting:** The robot shoots **only when completely stopped** at designated waypoints to ensure 100% accuracy.
+* **Continuous Turret Goal Aiming:** `trackGoalAndAim()` runs continuously on every loop iteration, keeping the turret continuously pointed at the Red HIVE goal while driving and while stopped.
+
+---
+
+## 3. Gamepad Controls
 
 ### Gamepad 1 (Single-Driver Controls)
 
 | Button / Trigger | Component / Command | Action Description |
 | --- | --- | --- |
-| `Left Stick Y` | `DriveSubsystem` | Translation Forward / Backward (negated FTC convention) |
-| `Left Stick X` | `DriveSubsystem` | Translation Strafe Left / Right |
-| `Right Stick X` | `DriveSubsystem` | Drivetrain Rotation |
+| `Left Stick Y` | `DriveSubsystem` | Translation Forward / Backward (Field-centric relative to driver perspective) |
+| `Left Stick X` | `DriveSubsystem` | Translation Strafe Left / Right (Field-centric relative to driver perspective) |
+| `Right Stick X` | `DriveSubsystem` | Drivetrain Rotation (CCW positive) |
 | `Left Trigger` (analog > 0.05) | `IntakeSubsystem` | Intake IN (proportional speed directly mapped to analog trigger depth) |
-| `Right Trigger` (analog > 0.05) | `IntakeSubsystem` + `TransferSubsystem` | Intake IN + Transfer (held) & Toggles Flower Servo (0° <-> 90°) on press |
-| `B Button` | `IntakeSubsystem` + `TransferSubsystem` | Full power Intake IN + Transfer (held) |
+| `Right Trigger` (analog > 0.05) | `FlowerSubsystem` + `IntakeSubsystem` | Deploys Flower Servo ($90^\circ$) + Intake IN while held for flower collection |
+| `B Button` | `TurretShooterSubsystem` + `IntakeSubsystem` + `TransferSubsystem` | Shoot Button: Spins up Flywheel, Intake IN & Transfer into shooter while held (without deploying Flower Servo) |
 | `Left Bumper` | `IntakeOutCommand` | Eject / Reverse Intake + Transfer |
 | `Right Bumper` | `VisionTeleOp` | Shooter Flywheel ON / OFF (Toggle) |
-| `D-Pad UP` | `RelocalizeCommand` | Relocalize pose at Gardens (Red (0,0), Blue (144,144)) |
-| `D-Pad DOWN` | `DriveSubsystem` | IMU / Heading Reset (resets field-centric heading to 90°) |
+| `A Button` | `ScoreCommand` | Automated 1-touch scoring macro (spin-up $\rightarrow$ feed $\rightarrow$ clear) |
+| `D-Pad UP` | `RelocalizeCommand` | Relocalize pose to Top-Left Square position `(132.0", 12.0", 180°)` |
+| `D-Pad DOWN` | `DriveSubsystem` | IMU / Heading Reset (resets field-centric heading to $0^\circ$ Red / $180^\circ$ Blue) |
 
 ### Gamepad 2 (Co-Driver Controls)
 
@@ -58,90 +110,94 @@ Team 14363 BIOBUZZ operates a competition robot featuring a 4-wheel Mecanum driv
 
 ---
 
-## 3. OpModes
+## 4. OpModes
 
 | Class Name | Annotation & Group | Type | Description |
 | --- | --- | --- | --- |
-| `twoTiptwoFlowerRed` | `@Autonomous(name = "twoTiptwoFlowerRed", group = "Autonomous")` | Autonomous | Red Alliance 4-path trajectory. Executes initial load shooting, 2 Flower Servo deployments (0° <-> 90°), load shooting at waypoints, and shoot-on-the-move along Path 4. Saves final pose for TeleOp handoff. |
-| `twoTiptwoFlowerBlue` | `@Autonomous(name = "twoTiptwoFlowerBlue", group = "Autonomous")` | Autonomous | Blue Alliance autonomous routine. Mirrored 180° across field midline ($X = 72\text{ in}$) using `PoseFactory.degrees().mirrorX(72.0)` and targeting Blue HIVE goals. Saves final pose for TeleOp. |
-| `RedVisionTeleOp` | `@TeleOp(name = "Red Vision TeleOp", group = "Competition")` | TeleOp | Competition TeleOp for Red Alliance featuring automated Pinpoint odometry turret tracking to Red goals and dynamic flywheel velocity. |
-| `BlueVisionTeleOp` | `@TeleOp(name = "Blue Vision TeleOp", group = "Competition")` | TeleOp | Competition TeleOp for Blue Alliance featuring automated Pinpoint odometry turret tracking to Blue goals and dynamic flywheel velocity. |
-| `BasicFieldCentricTeleOp` | `@TeleOp(name = "Basic Field-Centric Drive", group = "TeleOp")` | TeleOp | Lightweight field-centric drive test OpMode without command scheduler overhead. |
-| `VisionTeleOp` | Abstract Base Class | TeleOp Base | Base class extending `CommandOpMode` providing automated turret goal tracking and seamless Autonomous-to-TeleOp pose handoffs. |
+| `twoTiptwoFlowerRed` | `@Autonomous(name = "twoTiptwoFlowerRed", group = "Autonomous")` | Autonomous | Primary Red Alliance 6-path trajectory (3 gamepieces max potential). Preload shoot, 2 Flower intakes (2.5s each with pre-deploy 5" before path end), 2 waypoint shots while stopped, and final park. Saves pose for TeleOp handoff. |
+| `ShootAndParkRed` | `@Autonomous(name = "ShootAndParkRed", group = "Autonomous")` | Autonomous | Baseline Red Alliance autonomous routine (1 gamepiece max potential). Shoots preloaded element while stopped and parks in tile zone. Saves pose for TeleOp handoff. |
+| `RedVisionTeleOp` | `@TeleOp(name = "Red Vision TeleOp", group = "Competition")` | TeleOp | Competition TeleOp for Red Alliance featuring high-speed direct Mecanum drive with 7° steering vector trim (`STEER_TRIM_DEG = 7.0`), automated Pinpoint odometry turret tracking, and dynamic flywheel velocity. |
+| `RedLimelightVisionTeleOp` | `@TeleOp(name = "Red Limelight TeleOp", group = "Competition")` | TeleOp | Competition TeleOp integrating Limelight 3A vision targeting with Pinpoint odometry fallback. |
+| `BasicFieldCentricTeleOp` | `@TeleOp(name = "Basic Field Centric", group = "Test")` | TeleOp | Standalone lightweight field-centric drive test OpMode using goBILDA Pinpoint. |
+| `ShooterTuningTeleOp` | `@TeleOp(name = "Shooter Tuning TeleOp", group = "Tuning")` | TeleOp | Tuning OpMode for closed-loop shooter velocity calibration and telemetry diagnostics. |
+| `VisionTeleOp` | Abstract Base Class | TeleOp Base | Base class extending `CommandOpMode` providing single-driver controls, automated goal tracking, and Autonomous-to-TeleOp pose handoffs. |
+
+*(Note: Redundant Blue OpModes were removed due to field symmetry).*
 
 ---
 
-## 4. Pinpoint Odometry Goal Aiming & Pose Storage
+## 5. Pinpoint Odometry Goal Aiming & Pose Storage
 
 | Component / Class | Mechanism / Sensor | Capabilities | OpModes Used In | Field Goals & Parameters |
 | --- | --- | --- | --- | --- |
-| `VisionSubsystem` & `HiveGoalTracker` | GoBilda Pinpoint Odometry (`DriveSubsystem` / `Follower`) | Real-time robot pose estimation, active goal selection with 1.5" hysteresis, Euclidean distance calculation, and field-relative turret auto-aiming. | `RedVisionTeleOp`, `BlueVisionTeleOp`, `twoTiptwoFlowerRed`, `twoTiptwoFlowerBlue` | Red Goals: (60in, 60in) & (84in, 60in)<br>Blue Goals: (60in, 84in) & (84in, 84in) |
+| `VisionSubsystem` & `HiveGoalTracker` | GoBilda Pinpoint Odometry (`DriveSubsystem`) | Real-time robot pose estimation, active goal selection with 1.5" hysteresis, Euclidean distance calculation, and field-relative turret auto-aiming. | `RedVisionTeleOp`, `twoTiptwoFlowerRed`, `ShootAndParkRed` | Red Goals: (60in, 60in) & (84in, 60in)<br>Blue Goals: (60in, 84in) & (84in, 84in) |
 | `PoseStorage` (`util.PoseStorage`) | Static Pose Container | Stores `public static Pose currentPose` saved at the end of Autonomous for seamless handoff to TeleOp. | All Autonomous & TeleOp OpModes | Fallback to default starting pose if Autonomous is skipped |
 
 ---
 
-## 5. Subsystems
+## 6. Subsystems
 
 | Subsystem Class | Hardware Controlled (Config Name) | Key Behaviors & Features |
 | --- | --- | --- |
-| `DriveSubsystem` | `leftFront`, `rightFront`, `leftRear`, `rightRear` (`DcMotorEx`), `"pinpoint"` (`GoBildaPinpointDriver`) | Field-centric and robot-centric Mecanum kinematics, heading normalization, pose estimation, and heading reset. |
+| `DriveSubsystem` | `leftFront`, `rightFront`, `leftRear`, `rightRear` (`DcMotorEx`), `"pinpoint"` (`GoBildaPinpointDriver`) | Direct Mecanum kinematics, 7° steering vector trim (`STEER_TRIM_DEG = 7.0`), motor power scalars, field-centric driver orientation, Pinpoint pose estimation, and IMU heading reset. |
 | `FlowerSubsystem` | `flowerServo` (`Servo`, `"flowerServo"`) | Toggles position between 0° (0.0, CW retracted) and 90° (0.5, CCW deployed). |
 | `IntakeSubsystem` | `intakeMotor` (`DcMotorEx`, goBILDA 1100 RPM, `"intakeMotor"`) | Inward/outward cargo intaking driven proportionally by analog trigger pressure (`0.0` to `1.0`). |
-| `TransferSubsystem` | `transferMotor` (`DcMotorEx`, goBILDA 1150 RPM, `"transferMotor"`) | Proportional feeding and timed transfer sequence (`TRANSFERRING`, `COOLDOWN`) running motor at full power (`1.0`) for 500 ms. |
-| `TurretShooterSubsystem` | `shooterMotor` (`DcMotorEx`, goBILDA 6000 RPM, `"shooterMotor"`) | Closed-loop PID + Feedforward flywheel velocity control (`IDLE`, `SPINNING_UP`, `AT_SPEED`), dynamic distance-scaled velocity, and encoder telemetry. |
+| `TransferSubsystem` | `transferMotor` (`DcMotorEx`, goBILDA 1150 RPM, `"transferMotor"`) | Proportional feeding and transfer sequence pushing cargo into flywheel. |
+| `TurretShooterSubsystem` | `shooterMotor1`, `shooterMotor2` (`DcMotorEx`, goBILDA 6000 RPM) | Closed-loop PID + Feedforward dual-motor flywheel control joined via FTCLib `MotorGroup` for synchronized motor power and zero shaft vibration. |
 | `TurretSubsystem` | `turretServo` (`Servo`, Axon MAX Mark 2, `"turretServo"`) | Position-controlled turret rotation mechanism (0° to 200° angle sweep, 100° center forward, expanded 500µs–2500µs PWM range). |
 | `VisionSubsystem` | `HiveGoalTracker`, Pinpoint Odometry | Dynamic goal coordinate resolution, active goal hysteresis, distance-scaled launch velocity, and odometry turret angle calculation. |
 
 ---
 
-## 6. Shooter / Outtake Velocity Config
+## 7. Shooter / Outtake Velocity Config
 
 | Parameter | Value | Specification / Description |
 | --- | --- | --- |
-| Motor Model | goBILDA Yellow Jacket 6000 RPM (SKU 5202-0002-0051) | Single flywheel motor with built-in quadrature hall-effect encoder |
-| Encoder Resolution | 28.0 CPR | Ticks per revolution at the output shaft |
-| Max Motor Speed | 6000.0 RPM / 2800.0 Ticks/sec | Rated maximum motor velocity |
-| Short Range Velocity | 2025.0 Ticks/sec (~1982 RPM) | Standard target velocity for close outtake shots |
-| Long Range Velocity | 2800.0 Ticks/sec (~2304 RPM) | Standard target velocity for long outtake shots |
+| Motor Model | 2x goBILDA Yellow Jacket 6000 RPM (SKU 5202-0002-0051) | Dual flywheel motors on opposite ends of shared shaft |
+| Synchronization | FTCLib `MotorGroup` (`shooterMotorGroup`) | Both motors joined into unified motor cluster for zero time skew & vibration elimination |
+| Encoder Resolution | 28.0 CPR | Ticks per revolution at output shaft |
+| Max Motor Speed | 6000.0 RPM / 3500.0 Ticks/sec max | Rated maximum motor velocity |
+| Short Range Velocity | 2193.33 Ticks/sec (~4700 RPM) | Standard target velocity for close outtake shots |
+| Long Range Velocity | 2800.0 Ticks/sec (~6000 RPM) | Standard target velocity for long outtake shots |
 | Target RPM Tolerance | ±50.0 RPM | Allowable error range for `AT_SPEED` state classification |
-| Proportional Gain (`kP`) | `0.001` | Flywheel velocity PID proportional term |
-| Integral Gain (`kI`) | `0.001` | Flywheel velocity PID integral term |
-| Derivative Gain (`kD`) | `0.00001` | Flywheel velocity PID derivative term |
-| Anti-Windup Limit (`maxI`) | `0.3` | Integral term clamping limit |
-| Static Friction (`kS`) | `0.05` | Feedforward static friction offset |
-| Velocity Constant (`kV`) | `0.00035` | Feedforward velocity multiplier |
-| Acceleration Constant (`kA`) | `0.0` | Feedforward acceleration gain |
+| Proportional Gain (`kP`) | `0.0004` | Flywheel velocity PID proportional term |
+| Integral Gain (`kI`) | `0.00005` | Flywheel velocity PID integral term |
+| Derivative Gain (`kD`) | `0.00002` | Flywheel velocity PID derivative term |
+| Anti-Windup Limit (`maxI`) | `0.05` | Integral term clamping limit |
+| Static Friction (`kS`) | `0.015` | Feedforward static friction offset |
+| Velocity Constant (`kV`) | `0.000275` | Feedforward velocity multiplier |
 
 ---
 
-## 7. Drive Configuration
+## 8. Drive Configuration
 
 | Parameter | Configuration Value | Details |
 | --- | --- | --- |
 | Drivetrain Type | Mecanum Drivetrain | 4 independent Mecanum wheels for omnidirectional translation |
 | Drivetrain Motors | goBILDA Yellow Jacket 425 RPM (`DcMotorEx`) | `leftFront` (REVERSE), `leftRear` (REVERSE), `rightFront` (FORWARD), `rightRear` (FORWARD) |
 | Brake Mode | `DcMotor.ZeroPowerBehavior.BRAKE` | Motors set to `BRAKE` when zero power is applied |
+| Steering Vector Trim | `STEER_TRIM_DEG = 7.0` | Automatically rotates translation vector by 7.0° so pushing stick straight moves 100% straight |
+| Motor Power Scalars | `LEFT_FRONT_SCALAR`, `RIGHT_FRONT_SCALAR`, `LEFT_REAR_SCALAR`, `RIGHT_REAR_SCALAR` = `1.0` | `@Configurable` per-wheel power multipliers for build tolerance compensation |
 | Localizer Hardware | GoBilda Pinpoint Driver (`"pinpoint"`) | Hardware odometry localizer with 2-wheel 4-bar odometry pods |
 | Pinpoint Pod Offsets | X-Pod = +7.34 in, Y-Pod = +2.64 in | Physical pod offset coordinates relative to robot center |
 | Pod Encoder Direction | `FORWARD` (X-Pod & Y-Pod) | Encoder rotation orientation |
-| Motion Engine | Pedro Pathing 3.0.1 | Motion algorithm using `Follower`, `Mecanum`, and `Foresight` |
+| Motion Engine | Pedro Pathing 3.0.2 | Motion algorithm using `Follower`, `Mecanum`, and `Foresight` |
 
 ---
 
-## 8. Library / Dependency Versions
+## 9. Library / Dependency Versions
 
 | Library / Framework | Dependency Group & Artifact | Version | Notes |
 | --- | --- | --- | --- |
 | FTC SDK | `org.firstinspires.ftc:*` | `12.0.0` | Official FIRST Tech Challenge SDK |
 | FTCLib Core | `org.ftclib.ftclib:core` | `2.1.1` | Command-based framework for FTC |
-| Pedro Pathing Core | `com.pedropathing:core` | `3.0.1` | Advanced pathing & motion algorithm |
-| Pedro Pathing REV Hub | `com.pedropathing:revhub` | `3.0.1` | Drivetrain & localizer integrations |
+| Pedro Pathing Core | `com.pedropathing:core` | `3.0.2` | Advanced pathing & motion algorithm |
 | AndroidX AppCompat | `androidx.appcompat:appcompat` | `1.2.0` | Android UI compatibility library |
 | Android Gradle Plugin | `com.android.application` | `8.13.2` | AGP build system engine |
 
 ---
 
-## 9. Hardware Summary Table
+## 10. Hardware Summary Table
 
 | Device Name (HardwareMap Config) | Device Type / Class | Subsystem / Function |
 | --- | --- | --- |
@@ -159,13 +215,13 @@ Team 14363 BIOBUZZ operates a competition robot featuring a 4-wheel Mecanum driv
 
 ---
 
-## 10. Branch Structure
+## 11. Branch Structure
 
-- **`master`**: Primary production branch containing verified competition code.
-- **`odod-turret-detached`** (Active Branch): Development branch combining Pinpoint odometry localizer, turret subsystem tracking, and detached architecture.
+- **`comp 2`** (**Main Active Branch**): Primary competition and active development branch containing verified competition codebase.
+- **`master`**: Production release branch.
+- **`odod-turret-detached`**: Development branch combining Pinpoint odometry localizer, turret subsystem tracking, and detached architecture.
 - **`moving-turret`**: Feature branch for dynamic on-the-fly turret goal tracking while driving.
 - **`straight-transfer`**: Subsystem branch for the straight-line single-motor transfer mechanism.
 - **`detached`**: Experimental branch isolating turret and vision subsystems from drivetrain dependencies.
-- **`combine`**: Integration branch used to synthesize parallel subsystem feature branches.
 
 ---

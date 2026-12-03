@@ -10,7 +10,6 @@ import com.pedropathing.api.PoseFactory;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
-import com.pedropathing.paths.interpolator.Interpolator;
 
 import java.util.List;
 import java.util.Locale;
@@ -30,16 +29,21 @@ import util.PoseStorage;
  *
  * <h3>Routine Sequence</h3>
  * <ol>
- *   <li><b>Start</b>: Shoots entire initial load (flywheel + transfer + intake).</li>
- *   <li><b>Path 1</b>: Drives to Flower 1 position.</li>
- *   <li><b>Flower 1 Intake</b>: Rotates Flower Servo 90° CCW, runs intake to collect, then rotates back 90° CW.</li>
+ *   <li><b>Start</b>: Shoots initial load while stopped.</li>
+ *   <li><b>Path 1</b>: Drives to Flower 1. Flower mech lowers 5" before path end.</li>
+ *   <li><b>Flower 1 Intake</b>: Intake runs for 2.5 seconds at Flower 1 while stopped.</li>
  *   <li><b>Path 2</b>: Drives to position 2.</li>
- *   <li><b>Score 2</b>: Shoots full load (flywheel + transfer + intake).</li>
- *   <li><b>Path 3</b>: Drives to Flower 2 position.</li>
- *   <li><b>Flower 2 Intake</b>: Rotates Flower Servo 90° CCW, runs intake to collect, then rotates back 90° CW.</li>
- *   <li><b>Path 4</b>: Drives to final position while shooting on the move!</li>
- *   <li><b>End</b>: Saves final pose to {@link PoseStorage#currentPose} for seamless TeleOp handoff.</li>
+ *   <li><b>Flower 1 Raise</b>: Flower mech raises back up at end of Path 2.</li>
+ *   <li><b>Path 3</b>: Drives to position 3.</li>
+ *   <li><b>Score 2</b>: Shoots load while stopped at end of Path 3.</li>
+ *   <li><b>Path 4</b>: Drives to Flower 2. Flower mech lowers 5" before path end.</li>
+ *   <li><b>Flower 2 Intake</b>: Intake runs for 2.5 seconds at Flower 2 while stopped.</li>
+ *   <li><b>Path 5</b>: Drives to position 5. Flower mech raises back up.</li>
+ *   <li><b>Score 3</b>: Shoots load while stopped at end of Path 5 (before Path 6).</li>
+ *   <li><b>Path 6</b>: Drives to final parked position (point6).</li>
  * </ol>
+ *
+ * <p>Continuous turret goal tracking is active across the entire routine while moving and stopped.</p>
  */
 @Autonomous(name = "twoTiptwoFlowerRed", group = "Autonomous")
 public class twoTiptwoFlowerRed extends OpMode {
@@ -59,45 +63,50 @@ public class twoTiptwoFlowerRed extends OpMode {
     // ── Timing Constants (ms) ────────────────────────────────────────────────
     private static final long INITIAL_SHOOT_DURATION_MS = 1750;
     private static final long SHOOT_DURATION_MS         = 1750;
-    private static final long FLOWER_INTAKE_DURATION_MS = 1200;
+    private static final long FLOWER_INTAKE_DURATION_MS = 2500; // 2.5 seconds
     private static final long SERVO_RAISE_DURATION_MS   = 300;
 
     // ── Poses & Waypoints ─────────────────────────────────────────────────────
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose startPose     = poseFactory.of(56.0, 8.0, 90.0);
-    private final Pose path1End      = poseFactory.of(10.5, 47.7038, 180.0); // Deeper entry into Flower 1
-    private final Pose path1Control1 = poseFactory.of(51.7088, 48.0897, 0.0);
-
-    private final Pose point2End      = poseFactory.of(48.7992, 111.7742, -90.0);
-    private final Pose point2Control1 = poseFactory.of(27.2544, 111.1159, 0.0);
-
-    private final Pose point3End      = poseFactory.of(48.239, 130.5, 90.0); // Deeper entry into Flower 2
-    private final Pose point3Control1 = poseFactory.of(53.1541, 119.7052, 0.0);
-
-    private final Pose point4End      = poseFactory.of(9.7436, 117.5334, 180.0); // Facing 180° towards HIVE Goal on Path 4
-    private final Pose point4Control1 = poseFactory.of(61.3718, 100.8893, 180.0);
+    private final Pose start          = poseFactory.of(62.3992, 7.8634, 90.0);
+    private final Pose point1         = poseFactory.of(11.5965, 46.8105, -178.9197);
+    private final Pose point1Control1 = poseFactory.of(57.7245, 47.6804, 0.0);
+    private final Pose point2         = poseFactory.of(18.9299, 46.815, -179.965);
+    private final Pose point3Start    = poseFactory.of(18.9299, 46.815, -180.0);
+    private final Pose point3         = poseFactory.of(59.4256, 119.0095, 270.0);
+    private final Pose point3Control1 = poseFactory.of(30.2782, 104.7529, 0.0);
+    private final Pose point4Start    = poseFactory.of(59.4256, 119.0095, 270.0);
+    private final Pose point4         = poseFactory.of(46.3362, 128.3101, 90.0);
+    private final Pose point4Control1 = poseFactory.of(46.033, 116.4712, 0.0);
+    private final Pose point5         = poseFactory.of(46.3818, 118.4409, 90.0);
+    private final Pose point6Start    = poseFactory.of(46.3818, 118.4409, 270.0);
+    private final Pose point6         = poseFactory.of(10.7931, 118.011, 180.0);
 
     // ── Trajectory Paths ──────────────────────────────────────────────────────
     private Path path1;
     private Path path2;
     private Path path3;
     private Path path4;
+    private Path path5;
+    private Path path6;
 
     // ── Autonomous State Machine ──────────────────────────────────────────────
     public enum PathState {
         START,
         SHOOT_INITIAL_LOAD,
         PATH_1,
-        INTAKE_FLOWER_1_LOWER,
-        INTAKE_FLOWER_1_RAISE,
+        INTAKE_FLOWER_1,
         PATH_2,
-        SHOOT_PATH2_LOAD,
+        FLOWER_1_RAISE,
         PATH_3,
-        INTAKE_FLOWER_2_LOWER,
-        INTAKE_FLOWER_2_RAISE,
+        SHOOT_PATH3_LOAD,
         PATH_4,
-        SHOOT_PATH4_LOAD,
+        INTAKE_FLOWER_2,
+        PATH_5,
+        FLOWER_2_RAISE,
+        SHOOT_PATH5_LOAD,
+        PATH_6,
         PARKED
     }
 
@@ -115,7 +124,7 @@ public class twoTiptwoFlowerRed extends OpMode {
 
         // 2. Initialize PedroPathing follower & starting pose
         follower = Constants.create(hardwareMap);
-        follower.setPose(startPose);
+        follower.setPose(start);
 
         // 3. Initialize robot mechanisms and subsystems
         flowerSubsystem = new FlowerSubsystem(hardwareMap, telemetry);
@@ -133,7 +142,7 @@ public class twoTiptwoFlowerRed extends OpMode {
 
         telemetry.addLine(">> twoTiptwoFlowerRed Autonomous Initialized!");
         telemetry.addData("Start Pose", String.format(Locale.US, "(%.1f\", %.1f\", %.1f°)",
-                startPose.x(), startPose.y(), Math.toDegrees(startPose.heading())));
+                start.x(), start.y(), Math.toDegrees(start.heading())));
         telemetry.update();
     }
 
@@ -157,6 +166,7 @@ public class twoTiptwoFlowerRed extends OpMode {
 
         // 2. Update PedroPathing follower and autonomous state machine
         follower.update();
+        trackGoalAndAim(); // Continuous goal tracking while moving and stopped
         autonomousPathUpdate();
 
         // 3. Update mechanism periodic loops
@@ -183,17 +193,12 @@ public class twoTiptwoFlowerRed extends OpMode {
     }
 
     private void buildPaths() {
-        path1 = Paths.curve(startPose, path1Control1, path1End)
-                .heading(Interpolator.linear(startPose, path1End));
-
-        path2 = Paths.curve(path1End, point2Control1, point2End)
-                .heading(Interpolator.linear(path1End, point2End));
-
-        path3 = Paths.curve(point2End, point3Control1, point3End)
-                .heading(Interpolator.linear(point2End, point3End));
-
-        path4 = Paths.curve(point3End, point4Control1, point4End)
-                .heading(Interpolator.linear(point3End, point4End));
+        path1 = Paths.curve(start, point1Control1, point1).tangent();
+        path2 = Paths.line(point1, point2).reverseTangent();
+        path3 = Paths.curve(point3Start, point3Control1, point3).linear(point3Start, point3);
+        path4 = Paths.curve(point4Start, point4Control1, point4).linear(point4Start, point4);
+        path5 = Paths.line(point4, point5).constant(point5);
+        path6 = Paths.line(point6Start, point6).linear(point6Start, point6);
     }
 
     private void autonomousPathUpdate() {
@@ -203,9 +208,8 @@ public class twoTiptwoFlowerRed extends OpMode {
                 break;
 
             case SHOOT_INITIAL_LOAD:
-                // 1. Initial Start: Lower flower mech DOWN, hold turret FIXED at 100° center (no turret movement) and shoot
-                flowerSubsystem.setAngle90();
-                turretSubsystem.setAngle(TurretSubsystem.INITIAL_ANGLE_DEG);
+                // 1. Initial Start: Shoot initial load while stopped
+                trackGoalAndAim();
                 turretShooterSubsystem.setTargetVelocity(TurretShooterSubsystem.outtakeVelocityShort);
                 transferSubsystem.spinProportional(0.75);
                 intakeSubsystem.spinIn(1.0);
@@ -219,102 +223,56 @@ public class twoTiptwoFlowerRed extends OpMode {
                 break;
 
             case PATH_1:
-                // Pre-deploy flower servo & start intake while driving Path 1 (transfer stopped)
-                flowerSubsystem.setAngle90();
-                intakeSubsystem.spinIn(1.0);
-                transferSubsystem.stop();
+                // Lower flower mech 5" before reaching point1 on Path 1
+                double distToPoint1 = Math.hypot(point1.x() - follower.pose().x(), point1.y() - follower.pose().y());
+                if (distToPoint1 <= 6.0) {
+                    flowerSubsystem.setAngle90();
+                    intakeSubsystem.spinIn(1.0);
+                }
 
                 if (!follower.isBusy() || follower.atParametricEnd()) {
-                    setPathState(PathState.INTAKE_FLOWER_1_LOWER);
+                    setPathState(PathState.INTAKE_FLOWER_1);
                 }
                 break;
 
-            case INTAKE_FLOWER_1_LOWER:
-                // 2. End of Path 1: Continue intake at Flower 1 position (transfer stopped)
+            case INTAKE_FLOWER_1:
+                // End of Path 1: Run intake for 2.5 seconds at Flower 1 while stopped
                 flowerSubsystem.setAngle90();
                 intakeSubsystem.spinIn(1.0);
                 transferSubsystem.stop();
 
                 if (stateTimer.milliseconds() >= FLOWER_INTAKE_DURATION_MS) {
-                    setPathState(PathState.INTAKE_FLOWER_1_RAISE);
-                }
-                break;
-
-            case INTAKE_FLOWER_1_RAISE:
-                // Lift Flower Servo back up & stop intake
-                flowerSubsystem.setAngle0();
-                intakeSubsystem.stop();
-                transferSubsystem.stop();
-
-                if (stateTimer.milliseconds() >= SERVO_RAISE_DURATION_MS) {
                     setPathState(PathState.PATH_2);
                 }
                 break;
 
             case PATH_2:
+                // Follow Path 2 to point2
                 if (!follower.isBusy() || follower.atParametricEnd()) {
-                    setPathState(PathState.SHOOT_PATH2_LOAD);
+                    setPathState(PathState.FLOWER_1_RAISE);
                 }
                 break;
 
-            case SHOOT_PATH2_LOAD:
-                // 3. End of Path 2: Lower flower mech DOWN, auto-aim turret at Red Goal and shoot
-                flowerSubsystem.setAngle90();
-                trackGoalAndAim();
-                transferSubsystem.spinProportional(0.75);
-                intakeSubsystem.spinIn(1.0);
-
-                if (stateTimer.milliseconds() >= SHOOT_DURATION_MS) {
-                    intakeSubsystem.stop();
-                    transferSubsystem.stop();
-                    turretShooterSubsystem.stop();
-                    setPathState(PathState.PATH_3);
-                }
-                break;
-
-            case PATH_3:
-                // Pre-deploy flower servo & start intake while driving Path 3 (transfer stopped)
-                flowerSubsystem.setAngle90();
-                intakeSubsystem.spinIn(1.0);
-                transferSubsystem.stop();
-
-                if (!follower.isBusy() || follower.atParametricEnd()) {
-                    setPathState(PathState.INTAKE_FLOWER_2_LOWER);
-                }
-                break;
-
-            case INTAKE_FLOWER_2_LOWER:
-                // 4. End of Path 3: Continue intake at Flower 2 position (transfer stopped)
-                flowerSubsystem.setAngle90();
-                intakeSubsystem.spinIn(1.0);
-                transferSubsystem.stop();
-
-                if (stateTimer.milliseconds() >= FLOWER_INTAKE_DURATION_MS) {
-                    setPathState(PathState.INTAKE_FLOWER_2_RAISE);
-                }
-                break;
-
-            case INTAKE_FLOWER_2_RAISE:
-                // Lift Flower Servo back up & stop intake
+            case FLOWER_1_RAISE:
+                // End of Path 2: Raise flower mech & stop intake
                 flowerSubsystem.setAngle0();
                 intakeSubsystem.stop();
                 transferSubsystem.stop();
 
                 if (stateTimer.milliseconds() >= SERVO_RAISE_DURATION_MS) {
-                    setPathState(PathState.PATH_4);
+                    setPathState(PathState.PATH_3);
                 }
                 break;
 
-            case PATH_4:
-                // Drive Path 4 to point4End without shooting
+            case PATH_3:
+                // Follow Path 3 to point3
                 if (!follower.isBusy() || follower.atParametricEnd()) {
-                    setPathState(PathState.SHOOT_PATH4_LOAD);
+                    setPathState(PathState.SHOOT_PATH3_LOAD);
                 }
                 break;
 
-            case SHOOT_PATH4_LOAD:
-                // 5. Stationary at point4End: Lower flower mech DOWN, auto-aim turret at Red Goal and shoot!
-                flowerSubsystem.setAngle90();
+            case SHOOT_PATH3_LOAD:
+                // End of Path 3: Shoot elements while stopped
                 trackGoalAndAim();
                 transferSubsystem.spinProportional(0.75);
                 intakeSubsystem.spinIn(1.0);
@@ -323,6 +281,69 @@ public class twoTiptwoFlowerRed extends OpMode {
                     intakeSubsystem.stop();
                     transferSubsystem.stop();
                     turretShooterSubsystem.stop();
+                    setPathState(PathState.PATH_4);
+                }
+                break;
+
+            case PATH_4:
+                // Lower flower mech 5" before reaching point4 on Path 4
+                double distToPoint4 = Math.hypot(point4.x() - follower.pose().x(), point4.y() - follower.pose().y());
+                if (distToPoint4 <= 6.0) {
+                    flowerSubsystem.setAngle90();
+                    intakeSubsystem.spinIn(1.0);
+                }
+
+                if (!follower.isBusy() || follower.atParametricEnd()) {
+                    setPathState(PathState.INTAKE_FLOWER_2);
+                }
+                break;
+
+            case INTAKE_FLOWER_2:
+                // End of Path 4: Run intake for 2.5 seconds at Flower 2 while stopped
+                flowerSubsystem.setAngle90();
+                intakeSubsystem.spinIn(1.0);
+                transferSubsystem.stop();
+
+                if (stateTimer.milliseconds() >= FLOWER_INTAKE_DURATION_MS) {
+                    setPathState(PathState.PATH_5);
+                }
+                break;
+
+            case PATH_5:
+                // Follow Path 5 to point5
+                if (!follower.isBusy() || follower.atParametricEnd()) {
+                    setPathState(PathState.FLOWER_2_RAISE);
+                }
+                break;
+
+            case FLOWER_2_RAISE:
+                // End of Path 5: Raise flower mech & stop intake
+                flowerSubsystem.setAngle0();
+                intakeSubsystem.stop();
+                transferSubsystem.stop();
+
+                if (stateTimer.milliseconds() >= SERVO_RAISE_DURATION_MS) {
+                    setPathState(PathState.SHOOT_PATH5_LOAD);
+                }
+                break;
+
+            case SHOOT_PATH5_LOAD:
+                // End of Path 5 (before Path 6): Shoot elements while stopped
+                trackGoalAndAim();
+                transferSubsystem.spinProportional(0.75);
+                intakeSubsystem.spinIn(1.0);
+
+                if (stateTimer.milliseconds() >= SHOOT_DURATION_MS) {
+                    intakeSubsystem.stop();
+                    transferSubsystem.stop();
+                    turretShooterSubsystem.stop();
+                    setPathState(PathState.PATH_6);
+                }
+                break;
+
+            case PATH_6:
+                // Follow Path 6 to point6 (final park)
+                if (!follower.isBusy() || follower.atParametricEnd()) {
                     setPathState(PathState.PARKED);
                 }
                 break;
@@ -335,7 +356,7 @@ public class twoTiptwoFlowerRed extends OpMode {
                 flowerSubsystem.setAngle0();
 
                 PoseStorage.currentPose = follower.pose();
-                follower.hold(point4End);
+                follower.hold(point6);
                 break;
         }
     }
@@ -346,22 +367,22 @@ public class twoTiptwoFlowerRed extends OpMode {
 
         switch (newState) {
             case PATH_1:
-                flowerSubsystem.setAngle90();
-                intakeSubsystem.spinIn(1.0);
-                transferSubsystem.stop();
                 follower.follow(path1);
                 break;
             case PATH_2:
                 follower.follow(path2);
                 break;
             case PATH_3:
-                flowerSubsystem.setAngle90();
-                intakeSubsystem.spinIn(1.0);
-                transferSubsystem.stop();
                 follower.follow(path3);
                 break;
             case PATH_4:
                 follower.follow(path4);
+                break;
+            case PATH_5:
+                follower.follow(path5);
+                break;
+            case PATH_6:
+                follower.follow(path6);
                 break;
             default:
                 break;
