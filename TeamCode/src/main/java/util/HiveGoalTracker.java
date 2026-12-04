@@ -50,26 +50,26 @@ public class HiveGoalTracker {
     /** Field tile area: 144 in × 144 in. */
     public static final double FIELD_SIZE_IN = 144.0;
 
-    /** X-coordinate threshold separating Near and Far goals. */
-    public static final double MID_FIELD_X = 72.0;
+    /** Y-coordinate threshold separating Near and Far goals. */
+    public static double MID_FIELD_Y = 72.0;
 
     /**
-     * Hysteresis half-width (inches) around {@link #MID_FIELD_X}.
+     * Hysteresis half-width (inches) around {@link #MID_FIELD_Y}.
      * The target will not switch until the robot crosses
-     * {@code MID_FIELD_X ± HYSTERESIS_BAND}.  This prevents rapid oscillation
-     * when the robot hovers near X = 72".
+     * {@code MID_FIELD_Y ± HYSTERESIS_BAND}.  This prevents rapid oscillation
+     * when the robot hovers near Y = 72".
      */
     public static double HYSTERESIS_BAND = 1.5;
 
     // ── Red Alliance goal positions ──────────────────────────────────────────
-    public static double RED_GOAL_Y       = 60.0;
-    public static double RED_NEAR_GOAL_X  = 60.0;
-    public static double RED_FAR_GOAL_X   = 84.0;
+    public static double RED_GOAL_X       = 60.0;
+    public static double RED_NEAR_GOAL_Y  = 60.0;
+    public static double RED_FAR_GOAL_Y   = 84.0;
 
     // ── Blue Alliance goal positions ─────────────────────────────────────────
-    public static double BLUE_GOAL_Y      = 84.0;
-    public static double BLUE_NEAR_GOAL_X = 60.0;
-    public static double BLUE_FAR_GOAL_X  = 84.0;
+    public static double BLUE_GOAL_X      = 84.0;
+    public static double BLUE_NEAR_GOAL_Y = 60.0;
+    public static double BLUE_FAR_GOAL_Y  = 84.0;
 
     // ═══════════════════════════════════════════════════════════════════════════
     //  PID Heading Correction Gains (chassis align-to-goal)
@@ -117,14 +117,14 @@ public class HiveGoalTracker {
 
     private final Alliance alliance;
 
-    /** Goal Y for this alliance (constant once constructed). */
-    private final double goalY;
+    /** Goal X for this alliance (constant once constructed). */
+    private final double goalX;
 
-    /** Near-goal X for this alliance. */
-    private final double nearGoalX;
+    /** Near-goal Y for this alliance. */
+    private final double nearGoalY;
 
-    /** Far-goal X for this alliance. */
-    private final double farGoalX;
+    /** Far-goal Y for this alliance. */
+    private final double farGoalY;
 
     /**
      * {@code true} = currently targeting the Far goal;
@@ -133,8 +133,8 @@ public class HiveGoalTracker {
      */
     private boolean targetingFar = false;
 
-    /** Currently active target X-coordinate (updated by {@link #update}). */
-    private double activeTargetX;
+    /** Currently active target Y-coordinate (updated by {@link #update}). */
+    private double activeTargetY;
 
     // ── PID state for heading correction ─────────────────────────────────────
     private double headingIntegral = 0.0;
@@ -159,18 +159,18 @@ public class HiveGoalTracker {
         this.alliance = alliance;
 
         if (alliance == Alliance.RED) {
-            goalY     = RED_GOAL_Y;
-            nearGoalX = RED_NEAR_GOAL_X;
-            farGoalX  = RED_FAR_GOAL_X;
+            goalX     = RED_GOAL_X;
+            nearGoalY = RED_NEAR_GOAL_Y;
+            farGoalY  = RED_FAR_GOAL_Y;
         } else {
-            goalY     = BLUE_GOAL_Y;
-            nearGoalX = BLUE_NEAR_GOAL_X;
-            farGoalX  = BLUE_FAR_GOAL_X;
+            goalX     = BLUE_GOAL_X;
+            nearGoalY = BLUE_NEAR_GOAL_Y;
+            farGoalY  = BLUE_FAR_GOAL_Y;
         }
 
         // Start targeting the Near goal
         targetingFar   = false;
-        activeTargetX  = nearGoalX;
+        activeTargetY  = nearGoalY;
         lastTimeNanos  = System.nanoTime();
     }
 
@@ -188,26 +188,26 @@ public class HiveGoalTracker {
      *                  CCW-positive from +X)
      */
     public void update(Pose robotPose) {
-        // ── 1. Hysteresis-based target selection ─────────────────────────────
-        double robotX = robotPose.x();
+        // ── 1. Hysteresis-based target selection (separated by Y = 72.0") ─────
+        double robotY = robotPose.y();
 
         if (targetingFar) {
-            // Switch back to Near only when robot drops below the low threshold
-            if (robotX < MID_FIELD_X - HYSTERESIS_BAND) {
+            // Switch back to Near only when robot Y drops below the low threshold
+            if (robotY < MID_FIELD_Y - HYSTERESIS_BAND) {
                 targetingFar  = false;
-                activeTargetX = nearGoalX;
+                activeTargetY = nearGoalY;
             }
         } else {
-            // Switch to Far only when robot rises above the high threshold
-            if (robotX >= MID_FIELD_X + HYSTERESIS_BAND) {
+            // Switch to Far only when robot Y rises above the high threshold
+            if (robotY >= MID_FIELD_Y + HYSTERESIS_BAND) {
                 targetingFar  = true;
-                activeTargetX = farGoalX;
+                activeTargetY = farGoalY;
             }
         }
 
         // ── 2. Compute vector from robot to target ───────────────────────────
-        double dx = activeTargetX - robotPose.x();
-        double dy = goalY - robotPose.y();
+        double dx = goalX - robotPose.x();
+        double dy = activeTargetY - robotPose.y();
 
         cachedDistanceIn    = Math.hypot(dx, dy);
         cachedHeadingRad    = Math.atan2(dy, dx);                // field-frame angle
@@ -220,12 +220,12 @@ public class HiveGoalTracker {
 
     /** @return active target goal X-coordinate (inches). */
     public double getTargetX() {
-        return activeTargetX;
+        return goalX;
     }
 
     /** @return active target goal Y-coordinate (inches). */
     public double getTargetY() {
-        return goalY;
+        return activeTargetY;
     }
 
     /** @return {@code true} if currently locked onto the Far goal. */

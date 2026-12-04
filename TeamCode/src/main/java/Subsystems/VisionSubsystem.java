@@ -31,7 +31,7 @@ public class VisionSubsystem extends SubsystemBase {
 
     // Field & Robot Dimensions (in inches)
     public static final double FIELD_SIZE_INCHES = 144.0;
-    public static final double FIELD_MID_X_INCHES = 72.0;
+    public static final double FIELD_MID_Y_INCHES = 72.0;
 
     public static final double ROBOT_WIDTH_INCHES = 17.5;
     public static final double ROBOT_LENGTH_INCHES = 14.5;

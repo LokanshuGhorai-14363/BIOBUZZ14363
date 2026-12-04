@@ -159,7 +159,7 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
 | `MaxPointsPossibleRed` | `@Autonomous(name = "max points possible", group = "Autonomous")` | Autonomous | Comprehensive 12-path Red Alliance trajectory (4 gamepieces max potential). Preload shoot, 3 Flower intakes, 3 waypoint shots while stopped, 80% speed scaling on Path 10 & 11, zero-strafe linear paths, and final park at `(7.413", 118.0", 180°)`. |
 | `twoTiptwoFlowerRed` | `@Autonomous(name = "twoTiptwoFlowerRed", group = "Autonomous")` | Autonomous | Primary Red Alliance 6-path trajectory (3 gamepieces max potential). Preload shoot, 2 Flower intakes (2.5s each with pre-deploy 5" before path end), 2 waypoint shots while stopped, zero-strafe linear paths, and final park at `(7.413", 118.0", 180°)`. |
 | `ShootAndParkRed` | `@Autonomous(name = "ShootAndParkRed", group = "Autonomous")` | Autonomous | Baseline Red Alliance autonomous routine (1 gamepiece max potential). Shoots preloaded element while stopped and parks at `(7.413", 118.0", 180°)`. Saves pose for TeleOp handoff. |
-| `RedVisionTeleOp` | `@TeleOp(name = "Red Vision TeleOp", group = "Competition")` | TeleOp | Competition TeleOp for Red Alliance featuring high-speed direct Mecanum drive with 7° steering vector trim (`STEER_TRIM_DEG = 7.0`), active anti-push robot brake hold (Default ACTIVE, toggled by Co-Driver B Button), automated Pinpoint odometry turret tracking, and dynamic flywheel velocity. |
+| `RedVisionTeleOp` | `@TeleOp(name = "Red Vision TeleOp", group = "Competition")` | TeleOp | Competition TeleOp for Red Alliance featuring high-speed direct Mecanum drive with 7° steering vector trim (`STEER_TRIM_DEG = 7.0`), automated Pinpoint odometry turret tracking, and dynamic flywheel velocity. |
 | `RedLimelightVisionTeleOp` | `@TeleOp(name = "Red Limelight TeleOp", group = "Competition")` | TeleOp | Competition TeleOp integrating Limelight 3A vision targeting with Pinpoint odometry fallback. |
 | `BasicFieldCentricTeleOp` | `@TeleOp(name = "Basic Field Centric", group = "Test")` | TeleOp | Standalone lightweight field-centric drive test OpMode using goBILDA Pinpoint. |
 | `ShooterTuningTeleOp` | `@TeleOp(name = "Shooter Tuning TeleOp", group = "Tuning")` | TeleOp | Tuning OpMode for closed-loop shooter velocity calibration and telemetry diagnostics. |
@@ -183,13 +183,13 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
   │            ▼                                             │              │
   │  [Park Pose (7.413", 118.0", 180°)]                      │              │
   │                               ┌────────────────┐         │              │
-  │                               │ BLUE HIVES     │         │              │
-  │                               │ (60,84) (84,84)│         │              │
+  │                               │ RED FAR (60,84)│         │              │
+  │                               │ BLUE FAR (84,84)         │              │
   │                               └────────────────┘         │              │
-  │    - - - - - - - - - - - - - - - - - - - - - - - - - -   │  X = 72"     │
-  │                               ┌────────────────┐         │ (Field Mid)  │
-  │                               │ RED HIVES      │         │              │
-  │                               │ (60,60) (84,60)│         │              │
+  │ - - - - - - - - - - - - - - - - - - - - - - - - - - - -  │ Y = 72"      │
+  │                               ┌────────────────┐         │ (Midline)    │
+  │                               │ RED NEAR (60,60│         │              │
+  │                               │ BLUE NEAR(84,60)         │              │
   │                               └────────────────┘         │              │
   │                                                          │              │
   │                                                          │              │
@@ -208,10 +208,10 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
 | **Field Origin** | $(0.0", 0.0")$ | N/A | Bottom-Left corner tile origin of field grid |
 | **Driver Station Position** | $(0.0", 72.0")$ | $0.0^\circ$ | Left wall driver position facing $+X$ downfield towards $X=144"$ |
 | **Red Start Pose** | $(62.6", 7.81")$ | $90.0^\circ$ | Autonomous starting pose for `max points possible` & `twoTiptwoFlowerRed` |
-| **Red Near HIVE Goal** | $(60.0", 60.0")$ | N/A | Red Alliance Near HIVE Goal (Targeted when $X < 72.0"$) |
-| **Red Far HIVE Goal** | $(84.0", 60.0")$ | N/A | Red Alliance Far HIVE Goal (Targeted when $X \ge 72.0"$) |
-| **Blue Near HIVE Goal** | $(60.0", 84.0")$ | N/A | Blue Alliance Near HIVE Goal (Targeted when $X < 72.0"$) |
-| **Blue Far HIVE Goal** | $(84.0", 84.0")$ | N/A | Blue Alliance Far HIVE Goal (Targeted when $X \ge 72.0"$) |
+| **Red Near HIVE Goal** | $(60.0", 60.0")$ | N/A | Red Alliance Near HIVE Goal (Targeted when $Y < 72.0"$) |
+| **Red Far HIVE Goal** | $(60.0", 84.0")$ | N/A | Red Alliance Far HIVE Goal (Targeted when $Y \ge 72.0"$) |
+| **Blue Near HIVE Goal** | $(84.0", 60.0")$ | N/A | Blue Alliance Near HIVE Goal (Targeted when $Y < 72.0"$) |
+| **Blue Far HIVE Goal** | $(84.0", 84.0")$ | N/A | Blue Alliance Far HIVE Goal (Targeted when $Y \ge 72.0"$) |
 | **Autonomous Park Pose** | $(7.413", 118.0")$ | $180.0^\circ$ | Final park pose for all autonomous routines |
 | **Corner Relocalize Pose** | $(0.0", 144.0")$ | $270.0^\circ$ | Manual D-Pad UP relocalization pose at corner facing opposite wall |
 | **Score Waypoint 2 / 3** | $(58.4", 118.0")$ | $90.0^\circ$ | High-accuracy shooting position in `MaxPointsPossibleRed` |
@@ -219,7 +219,7 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
 ### Pinpoint Odometry & Pose Container
 | Component / Class | Mechanism / Sensor | Capabilities | OpModes Used In |
 | --- | --- | --- | --- |
-| `VisionSubsystem` & `HiveGoalTracker` | GoBilda Pinpoint Odometry (`DriveSubsystem`) | Real-time robot pose estimation, active goal selection with 1.5" hysteresis, Euclidean distance calculation, and field-relative turret auto-aiming. | `RedVisionTeleOp`, `MaxPointsPossibleRed`, `twoTiptwoFlowerRed`, `ShootAndParkRed` |
+| `VisionSubsystem` & `HiveGoalTracker` | GoBilda Pinpoint Odometry (`DriveSubsystem`) | Real-time robot pose estimation, active goal selection with 1.5" hysteresis around $Y=72"$, Euclidean distance calculation, and field-relative turret auto-aiming. | `RedVisionTeleOp`, `MaxPointsPossibleRed`, `twoTiptwoFlowerRed`, `ShootAndParkRed` |
 | `PoseStorage` (`util.PoseStorage`) | Static Pose Container | Stores `public static Pose currentPose = (7.413", 118.0", 180°)` saved at the end of Autonomous for seamless handoff to TeleOp. | All Autonomous & TeleOp OpModes |
 
 ---
@@ -269,7 +269,7 @@ The codebase uses `@Configurable` annotations on key subsystem and utility class
 * **`HEADING_kD`** (Default: `0.08`): Derivative gain for damping chassis rotation overshoot.
 * **`DIST_MIN_IN`** (Default: `12.0"`) & **`DIST_MAX_IN`** (Default: `72.0"`): Distance bounds for dynamic flywheel velocity auto-scaling.
 * **`VEL_MIN_TPS`** (Default: `925.0` ticks/sec) & **`VEL_MAX_TPS`** (Default: `1075.0` ticks/sec): Min and max launch velocity bounds mapped linearly across the distance range.
-* **`HYSTERESIS_BAND`** (Default: `1.5"`): Half-width hysteresis band around $X = 72.0\text{ in}$ to prevent target flickering between Near and Far goals.
+* **`HYSTERESIS_BAND`** (Default: `1.5"`): Half-width hysteresis band around $Y = 72.0\text{ in}$ to prevent target flickering between Near and Far goals.
 
 ### 4. Projectile Ballistics Modeling & Spin Compensation (`BallisticsConfig`)
 * **`GRAVITY_IN_S2`** (Default: `386.09` in/s²): Gravitational acceleration constant.
