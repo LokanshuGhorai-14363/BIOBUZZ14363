@@ -79,9 +79,9 @@ public class twoTiptwoFlowerRed extends OpMode {
     private final Pose point4Start    = poseFactory.of(59.4256, 119.0095, 270.0);
     private final Pose point4         = poseFactory.of(46.36, 128.3101, 90.0);
     private final Pose point4Control1 = poseFactory.of(46.033, 116.4712, 0.0);
-    private final Pose point5         = poseFactory.of(46.36, 118.2, 90.0);
-    private final Pose point6Start    = poseFactory.of(46.36, 118.2, 270.0);
-    private final Pose point6         = poseFactory.of(10.7931, 118.2, 180.0);
+    private final Pose point5         = poseFactory.of(46.36, 118.0, 90.0);
+    private final Pose point6Start    = poseFactory.of(46.36, 118.0, 270.0);
+    private final Pose point6         = poseFactory.of(7.413, 118.0, 180.0);
 
     // ── Trajectory Paths ──────────────────────────────────────────────────────
     private Path path1;

@@ -118,11 +118,16 @@ public class DriveSubsystem extends SubsystemBase {
     }
 
     /**
-     * Field-centric mecanum drive matching driver perspective for both Red and Blue Alliances,
-     * automatically corrected for 7° steering bias.
+     * Field-centric mecanum drive calibrated for driver station position (0, 72) facing opposite wall at X = 144.
      *
-     * @param forward  driver forward input (+1 = push away from driver into field)
-     * @param strafe   driver strafe input (+1 = driver left)
+     * <p>Driver Perspective (Red Alliance at X=0, Y=72 facing +X towards X=144):<br>
+     *   - Stick UP   (+fwd) = +X direction (towards opposite wall X = 144)<br>
+     *   - Stick DOWN (-fwd) = -X direction (towards driver wall X = 0)<br>
+     *   - Stick LEFT (+str) = +Y direction (towards top wall Y = 144, driver's left)<br>
+     *   - Stick RIGHT(-str) = -Y direction (towards bottom wall Y = 0, driver's right)</p>
+     *
+     * @param forward  driver forward input (+1 = push away from driver towards X = 144)
+     * @param strafe   driver strafe input (+1 = driver left towards Y = 144)
      * @param rotation driver rotation input (+1 = turn CCW)
      */
     public void driveFieldCentric(double forward, double strafe, double rotation) {

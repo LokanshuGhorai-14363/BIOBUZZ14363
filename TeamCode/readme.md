@@ -79,8 +79,8 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
      * Deploys flower mechanism down ($90^\circ$) **before starting Path 9**, then drives `path9` while intaking.
   9. **Path 10 & Score 4 (80% Speed at `point10 (58.4", 22.6", 90°)`):**
      * Drives curve `path10` at **80% max speed**. Robot stops at `point10` and **shoots collected load**.
-  10. **Path 11 & 12 (80% Speed to Park at `point12 (9.9", 118.25", 0°)`):**
-      * Drives straightened vertical line `path11` along $X = 58.4\text{ in}$ at **80% speed**, then drives horizontal line `path12` along $Y = 118.25\text{ in}$ to final park position. Saves final pose to `PoseStorage` for TeleOp handoff.
+  10. **Path 11 & 12 (80% Speed to Park at `point12 (7.413", 118.0", 180°)`):**
+      * Drives straightened vertical line `path11` along $X = 58.4\text{ in}$ at **80% speed**, then drives horizontal line `path12` along $Y = 118.0\text{ in}$ to final park position `(7.413", 118.0", 180°)`. Saves final pose to `PoseStorage` for TeleOp handoff.
 
 ### 2. `twoTiptwoFlowerRed` (Primary 3-Element Auto)
 
@@ -100,19 +100,19 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
      * Follows curve `path4`. Flower Servo deploys down ($90^\circ$) and intake starts 5 inches before path end.
   7. **Flower 2 Intake (at `point4`):**
      * Robot stops at `point4`. Intake collects Flower 2 element for **2.5 seconds** ($2500\text{ ms}$).
-  8. **Path 5 (`point4` → `point5 (46.36", 118.2", 90°)`):**
+  8. **Path 5 (`point4` → `point5 (46.36", 118.0", 90°)`):**
      * Drives straightened vertical line `path5` along $X = 46.36\text{ in}$ (0 strafe). At `point5`, Flower Servo retracts back UP ($0^\circ$) and intake stops.
   9. **Score 3 (at `point5` before Path 6):**
       * Robot stops at `point5` and **shoots Flower 2 gamepiece**.
-  10. **Path 6 (`point6Start` → `point6 (10.8", 118.2", 180°)`):**
-      * Drives straightened line `path6` along $Y = 118.2\text{ in}$ (0 strafe) to final park position and saves pose to `PoseStorage`.
+  10. **Path 6 (`point6Start` → `point6 (7.413", 118.0", 180°)`):**
+      * Drives straightened line `path6` along $Y = 118.0\text{ in}$ (0 strafe) to final park position `(7.413", 118.0", 180°)` and saves pose to `PoseStorage`.
 
 ### 3. `ShootAndParkRed` (Baseline 1-Element Auto)
 
 * **Maximum Gamepiece Scoring Potential:** **1 Gamepiece** (1 Preload)
 * **Description & Routine Breakdown:**
   1. **Preload Shoot:** Turret auto-aims at Red HIVE Goal while stationary at starting pose and shoots preloaded element.
-  2. **Park:** Drives straight trajectory to park position in designated tile zone and saves final pose for TeleOp handoff.
+  2. **Park:** Drives straight trajectory to park position `(7.413", 118.0", 180°)` and saves final pose for TeleOp handoff.
 
 ### Autonomous Guarantees
 * **Stationary Shooting:** The robot shoots **only when completely stopped** at designated waypoints to ensure 100% accuracy.
@@ -136,7 +136,7 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
 | `Left Bumper` | `IntakeOutCommand` | Eject / Reverse Intake + Transfer |
 | `Right Bumper` | `VisionTeleOp` | Shooter Flywheel ON / OFF (Toggle) |
 | `A Button` | `ScoreCommand` | Automated 1-touch scoring macro (spin-up $\rightarrow$ feed $\rightarrow$ clear) |
-| `D-Pad UP` | `RelocalizeCommand` | Relocalize pose to Top-Left Square position `(132.0", 12.0", 180°)` |
+| `D-Pad UP` | `RelocalizeCommand` | Relocalize pose to Park / Starting position `(7.413", 118.0", 180°)` |
 | `D-Pad DOWN` | `DriveSubsystem` | IMU / Heading Reset (resets field-centric heading to $0^\circ$ Red / $180^\circ$ Blue) |
 
 ### Gamepad 2 (Co-Driver Controls)
@@ -154,9 +154,9 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
 
 | Class Name | Annotation & Group | Type | Description |
 | --- | --- | --- | --- |
-| `MaxPointsPossibleRed` | `@Autonomous(name = "max points possible", group = "Autonomous")` | Autonomous | Comprehensive 12-path Red Alliance trajectory (4 gamepieces max potential). Preload shoot, 3 Flower intakes, 3 waypoint shots while stopped, 80% speed scaling on Path 10 & 11, zero-strafe linear paths, and final park. |
-| `twoTiptwoFlowerRed` | `@Autonomous(name = "twoTiptwoFlowerRed", group = "Autonomous")` | Autonomous | Primary Red Alliance 6-path trajectory (3 gamepieces max potential). Preload shoot, 2 Flower intakes (2.5s each with pre-deploy 5" before path end), 2 waypoint shots while stopped, zero-strafe linear paths, and final park. |
-| `ShootAndParkRed` | `@Autonomous(name = "ShootAndParkRed", group = "Autonomous")` | Autonomous | Baseline Red Alliance autonomous routine (1 gamepiece max potential). Shoots preloaded element while stopped and parks in tile zone. Saves pose for TeleOp handoff. |
+| `MaxPointsPossibleRed` | `@Autonomous(name = "max points possible", group = "Autonomous")` | Autonomous | Comprehensive 12-path Red Alliance trajectory (4 gamepieces max potential). Preload shoot, 3 Flower intakes, 3 waypoint shots while stopped, 80% speed scaling on Path 10 & 11, zero-strafe linear paths, and final park at `(7.413", 118.0", 180°)`. |
+| `twoTiptwoFlowerRed` | `@Autonomous(name = "twoTiptwoFlowerRed", group = "Autonomous")` | Autonomous | Primary Red Alliance 6-path trajectory (3 gamepieces max potential). Preload shoot, 2 Flower intakes (2.5s each with pre-deploy 5" before path end), 2 waypoint shots while stopped, zero-strafe linear paths, and final park at `(7.413", 118.0", 180°)`. |
+| `ShootAndParkRed` | `@Autonomous(name = "ShootAndParkRed", group = "Autonomous")` | Autonomous | Baseline Red Alliance autonomous routine (1 gamepiece max potential). Shoots preloaded element while stopped and parks at `(7.413", 118.0", 180°)`. Saves pose for TeleOp handoff. |
 | `RedVisionTeleOp` | `@TeleOp(name = "Red Vision TeleOp", group = "Competition")` | TeleOp | Competition TeleOp for Red Alliance featuring high-speed direct Mecanum drive with 7° steering vector trim (`STEER_TRIM_DEG = 7.0`), automated Pinpoint odometry turret tracking, and dynamic flywheel velocity. |
 | `RedLimelightVisionTeleOp` | `@TeleOp(name = "Red Limelight TeleOp", group = "Competition")` | TeleOp | Competition TeleOp integrating Limelight 3A vision targeting with Pinpoint odometry fallback. |
 | `BasicFieldCentricTeleOp` | `@TeleOp(name = "Basic Field Centric", group = "Test")` | TeleOp | Standalone lightweight field-centric drive test OpMode using goBILDA Pinpoint. |
@@ -172,7 +172,7 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
 | Component / Class | Mechanism / Sensor | Capabilities | OpModes Used In | Field Goals & Parameters |
 | --- | --- | --- | --- | --- |
 | `VisionSubsystem` & `HiveGoalTracker` | GoBilda Pinpoint Odometry (`DriveSubsystem`) | Real-time robot pose estimation, active goal selection with 1.5" hysteresis, Euclidean distance calculation, and field-relative turret auto-aiming. | `RedVisionTeleOp`, `MaxPointsPossibleRed`, `twoTiptwoFlowerRed`, `ShootAndParkRed` | Red Goals: (60in, 60in) & (84in, 60in)<br>Blue Goals: (60in, 84in) & (84in, 84in) |
-| `PoseStorage` (`util.PoseStorage`) | Static Pose Container | Stores `public static Pose currentPose` saved at the end of Autonomous for seamless handoff to TeleOp. | All Autonomous & TeleOp OpModes | Fallback to default starting pose if Autonomous is skipped |
+| `PoseStorage` (`util.PoseStorage`) | Static Pose Container | Stores `public static Pose currentPose = (7.413", 118.0", 180°)` saved at the end of Autonomous for seamless handoff to TeleOp. | All Autonomous & TeleOp OpModes | Fallback to default pose `(7.413", 118.0", 180°)` if Autonomous is skipped |
 
 ---
 
@@ -185,7 +185,7 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
 | `IntakeSubsystem` | `intakeMotor` (`DcMotorEx`, goBILDA 1100 RPM, `"intakeMotor"`) | Inward/outward cargo intaking driven proportionally by analog trigger pressure (`0.0` to `1.0`). |
 | `TransferSubsystem` | `transferMotor` (`DcMotorEx`, goBILDA 1150 RPM, `"transferMotor"`) | Proportional feeding and transfer sequence pushing cargo into flywheel. |
 | `TurretShooterSubsystem` | `shooterMotor1`, `shooterMotor2` (`DcMotorEx`, goBILDA 6000 RPM) | Closed-loop PID + Feedforward dual-motor flywheel control joined via FTCLib `MotorGroup` for synchronized motor power and zero shaft vibration. |
-| `TurretSubsystem` | `turretServo` (`Servo`, Axon MAX Mark 2, `"turretServo"`) | Position-controlled turret rotation mechanism (0° to 200° angle sweep, 100° center forward, expanded 500µs–2500µs PWM range). |
+| `TurretSubsystem` | `turretServo` (`Servo`, Axon MAX Mark 2, `"turretServo"`) | Position-controlled turret rotation mechanism (-85° to +85° angle sweep, 0° center forward, 500µs–2250µs PWM range). |
 | `VisionSubsystem` | `HiveGoalTracker`, Pinpoint Odometry | Dynamic goal coordinate resolution, active goal hysteresis, distance-scaled launch velocity, and odometry turret angle calculation. |
 
 ---

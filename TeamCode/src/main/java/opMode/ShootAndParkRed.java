@@ -56,8 +56,8 @@ public class ShootAndParkRed extends OpMode {
     // ── Poses & Waypoints ─────────────────────────────────────────────────────
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose startPose     = poseFactory.of(56.0, 8.0, 90.0);
-    private final Pose path1End      = poseFactory.of(10.1736, 112.1438, 0.0);
+    private final Pose startPose     = poseFactory.of(62.5509, 7.8128, 90.0);
+    private final Pose path1End      = poseFactory.of(7.413, 118.0, 180.0);
     private final Pose path1Control1 = poseFactory.of(15.5237, 76.9035, 0.0);
 
     // ── Trajectory Path ───────────────────────────────────────────────────────

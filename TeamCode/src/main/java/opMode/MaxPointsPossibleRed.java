@@ -86,8 +86,8 @@ public class MaxPointsPossibleRed extends OpMode {
     private final Pose point9Control1 = poseFactory.of(46.3927, 116.9242, 0.0);
     private final Pose point10        = poseFactory.of(58.4, 22.6381, 90.0);
     private final Pose point10Control1= poseFactory.of(62.9585, 91.6301, 0.0);
-    private final Pose point11        = poseFactory.of(58.4, 118.25, 90.0527);
-    private final Pose point12        = poseFactory.of(9.9268, 118.25, 0.0677);
+    private final Pose point11        = poseFactory.of(58.4, 118.0, 90.0);
+    private final Pose point12        = poseFactory.of(7.413, 118.0, 180.0);
 
     // ── Trajectory Paths ──────────────────────────────────────────────────────
     private Path path1;

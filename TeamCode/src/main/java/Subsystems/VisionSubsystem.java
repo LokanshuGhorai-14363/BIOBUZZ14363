@@ -37,13 +37,12 @@ public class VisionSubsystem extends SubsystemBase {
     public static final double ROBOT_LENGTH_INCHES = 14.5;
 
     // ────────────────────────── Starting & Relocalize Poses ──────────────────
-    // Red starts facing downfield toward Red Hives (+X = 0°)
-    public static final Pose RED_START_POSE = new Pose(7.25, 63.25, Math.toRadians(0.0));
-    // Blue starts facing downfield toward Blue Hives (-X = 180°)
+    // Default TeleOp fallback starting pose & park position (7.413, 118.0, 180°)
+    public static final Pose RED_START_POSE = new Pose(7.413, 118.0, Math.toRadians(180.0));
     public static final Pose BLUE_START_POSE = new Pose(136.75, 80.75, Math.toRadians(180.0));
-    public static final Pose RED_GARDEN_RELOCALIZE_POSE = new Pose(7.25, 63.25, Math.toRadians(0.0));
+    public static final Pose RED_GARDEN_RELOCALIZE_POSE = new Pose(7.413, 118.0, Math.toRadians(180.0));
     public static final Pose BLUE_GARDEN_RELOCALIZE_POSE = new Pose(136.75, 80.75, Math.toRadians(180.0));
-    public static final Pose TOP_LEFT_RELOCALIZE_POSE = new Pose(132.0, 12.0, Math.toRadians(180.0));
+    public static final Pose TOP_LEFT_RELOCALIZE_POSE = new Pose(7.413, 118.0, Math.toRadians(180.0));
 
     // Turret Zero / Center Offset in degrees (0.0° points straight forward relative to robot)
     public static double TURRET_ZERO_OFFSET_DEG = 0.0;
