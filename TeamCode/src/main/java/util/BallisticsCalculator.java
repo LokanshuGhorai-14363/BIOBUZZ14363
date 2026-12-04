@@ -121,7 +121,9 @@ public final class BallisticsCalculator {
      */
     static double computeExitSpeed(double horizontalDistanceIn) {
         // Read live-tunable config values every call — never cache across cycles
-        double g      = Math.max(1.0, BallisticsConfig.GRAVITY_IN_S2);
+        double gRaw   = Math.max(1.0, BallisticsConfig.GRAVITY_IN_S2);
+        double magnus = clamp(BallisticsConfig.MAGNUS_LIFT_FACTOR, 0.1, 2.0);
+        double g      = gRaw * magnus; // Effective gravity accounting for Magnus spin lift/downforce
         double dh     = BallisticsConfig.TARGET_HEIGHT_IN - BallisticsConfig.LAUNCH_HEIGHT_IN;
         double drag   = clamp(BallisticsConfig.DRAG_COMPENSATION_FACTOR, 1.0, 2.0);
 

@@ -25,6 +25,16 @@ public class BallisticsConfig {
     public static double GRAVITY_IN_S2 = 386.09;
 
     /**
+     * Aerodynamic Spin / Magnus Effect factor (0.1 to 2.0).
+     * <ul>
+     *   <li>1.00 = Standard parabolic gravity (no net spin lift/downforce)</li>
+     *   <li>&lt; 1.00 (e.g. 0.85) = Backspin produces aerodynamic lift (ball floats higher, requires lower RPM)</li>
+     *   <li>&gt; 1.00 (e.g. 1.15) = Frontspin produces aerodynamic downforce (ball dives faster, requires higher RPM)</li>
+     * </ul>
+     */
+    public static double MAGNUS_LIFT_FACTOR = 1.00;
+
+    /**
      * Empirical velocity-loss / drag compensation factor (≥ 1.0).
      * <p>Multiplied into the computed exit speed to account for aerodynamic drag
      * and energy losses the ideal parabolic model ignores.

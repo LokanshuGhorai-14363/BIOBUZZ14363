@@ -32,11 +32,12 @@ Built on the FTC SDK 12.0.0, this codebase utilizes the FTCLib Command-Based fra
 5. [Pinpoint Odometry Goal Aiming, Field Graph & Pose Storage](#5-pinpoint-odometry-goal-aiming-field-graph--pose-storage)
 6. [Subsystems](#6-subsystems)
 7. [Configurable Variables & FTC Dashboard Panels](#7-configurable-variables--ftc-dashboard-panels)
-8. [Shooter / Outtake Velocity Config](#8-shooter--outtake-velocity-config)
-9. [Drive Configuration](#9-drive-configuration)
-10. [Library / Dependency Versions](#10-library--dependency-versions)
-11. [Hardware Summary Table](#11-hardware-summary-table)
-12. [Branch Structure](#12-branch-structure)
+8. [Step-by-Step Shooter Tuning & Calibration Protocol](#8-step-by-step-shooter-tuning--calibration-protocol)
+9. [Shooter / Outtake Velocity Config](#9-shooter--outtake-velocity-config)
+10. [Drive Configuration](#10-drive-configuration)
+11. [Library / Dependency Versions](#11-library--dependency-versions)
+12. [Hardware Summary Table](#12-hardware-summary-table)
+13. [Branch Structure](#13-branch-structure)
 
 ---
 
@@ -136,7 +137,7 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
 | `Left Bumper` | `IntakeOutCommand` | Eject / Reverse Intake + Transfer |
 | `Right Bumper` | `VisionTeleOp` | Shooter Flywheel ON / OFF (Toggle) |
 | `A Button` | `ScoreCommand` | Automated 1-touch scoring macro (spin-up $\rightarrow$ feed $\rightarrow$ clear) |
-| `D-Pad UP` | `RelocalizeCommand` | Relocalize pose to Park / Starting position `(7.413", 118.0", 180°)` |
+| `D-Pad UP` | `RelocalizeCommand` | Relocalize pose to Corner position `(0.0", 144.0", 270°)` |
 | `D-Pad DOWN` | `DriveSubsystem` | IMU / Heading Reset (resets field-centric heading to $0^\circ$ Red / $180^\circ$ Blue) |
 
 ### Gamepad 2 (Co-Driver Controls)
@@ -144,6 +145,7 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
 | Button / Trigger | Component / Command | Action Description |
 | --- | --- | --- |
 | `A Button` | `VisionTeleOp` | Toggle Turret Mode (Odometry Auto-Tracking <-> Manual Co-Driver Stick Control) |
+| `B Button` | `DriveSubsystem` | Toggle Active Robot Brake / Anti-Push Hold (Default ACTIVE) |
 | `Left Stick X` | `TurretSubsystem` | Manual Turret Rotation input when in Manual Turret Mode |
 | `Right Bumper` | `TurretShooterSubsystem` | Increase Shooter Flywheel target velocity (+100 ticks/sec ~ +215 RPM) |
 | `Left Bumper` | `TurretShooterSubsystem` | Decrease Shooter Flywheel target velocity (-100 ticks/sec ~ -215 RPM) |
@@ -161,7 +163,7 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
 | `RedLimelightVisionTeleOp` | `@TeleOp(name = "Red Limelight TeleOp", group = "Competition")` | TeleOp | Competition TeleOp integrating Limelight 3A vision targeting with Pinpoint odometry fallback. |
 | `BasicFieldCentricTeleOp` | `@TeleOp(name = "Basic Field Centric", group = "Test")` | TeleOp | Standalone lightweight field-centric drive test OpMode using goBILDA Pinpoint. |
 | `ShooterTuningTeleOp` | `@TeleOp(name = "Shooter Tuning TeleOp", group = "Tuning")` | TeleOp | Tuning OpMode for closed-loop shooter velocity calibration and telemetry diagnostics. |
-| `VisionTeleOp` | Abstract Base Class | TeleOp Base | Base class extending `CommandOpMode` providing single-driver controls, automated goal tracking, and Autonomous-to-TeleOp pose handoffs. |
+| `VisionTeleOp` | Abstract Base Class | TeleOp Base | Base class extending `CommandOpMode` providing single-driver controls, automated goal tracking, active robot brake hold, and Autonomous-to-TeleOp pose handoffs. |
 
 *(Note: Redundant Blue OpModes were removed due to field symmetry).*
 
@@ -174,22 +176,23 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
 ```
   Y = 144" (TOP WALL / BACK WALL)
   ┌─────────────────────────────────────────────────────────────────────────┐
-  │                                                                         │
-  │  [Park / Relocalize Pose]                     [Score Waypoint 2 / 3]    │
-  │  (7.413", 118.0", 180°)                       (58.4", 118.0", 90°)      │
-  │            ▲                                             ▲              │
-  │            │                                             │              │
-  │            │              ┌────────────────┐             │              │
-  │            │              │ BLUE HIVES     │             │              │
-  │            │              │ (60,84) (84,84)│             │              │
-  │            │              └────────────────┘             │              │
-  │            │   - - - - - - - - - - - - - - - - - - - -   │  X = 72"     │
-  │            │              ┌────────────────┐             │ (Field Mid)  │
-  │            │              │ RED HIVES      │             │              │
-  │            │              │ (60,60) (84,60)│             │              │
-  │            │              └────────────────┘             │              │
-  │            │                                             │              │
-  │            │                                             │              │
+  │  [Relocalize Corner Pose]                                               │
+  │  (0.0", 144.0", 270°)                        [Score Waypoint 2 / 3]    │
+  │            │                                  (58.4", 118.0", 90°)      │
+  │            │                                             ▲              │
+  │            ▼                                             │              │
+  │  [Park Pose (7.413", 118.0", 180°)]                      │              │
+  │                               ┌────────────────┐         │              │
+  │                               │ BLUE HIVES     │         │              │
+  │                               │ (60,84) (84,84)│         │              │
+  │                               └────────────────┘         │              │
+  │    - - - - - - - - - - - - - - - - - - - - - - - - - -   │  X = 72"     │
+  │                               ┌────────────────┐         │ (Field Mid)  │
+  │                               │ RED HIVES      │         │              │
+  │                               │ (60,60) (84,60)│         │              │
+  │                               └────────────────┘         │              │
+  │                                                          │              │
+  │                                                          │              │
   │  [Driver Station (0, 72)]                                │              │
   │  (Facing +X downfield)                                   │              │
   │                                                      (62.6", 7.81", 90°)│
@@ -209,7 +212,8 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
 | **Red Far HIVE Goal** | $(84.0", 60.0")$ | N/A | Red Alliance Far HIVE Goal (Targeted when $X \ge 72.0"$) |
 | **Blue Near HIVE Goal** | $(60.0", 84.0")$ | N/A | Blue Alliance Near HIVE Goal (Targeted when $X < 72.0"$) |
 | **Blue Far HIVE Goal** | $(84.0", 84.0")$ | N/A | Blue Alliance Far HIVE Goal (Targeted when $X \ge 72.0"$) |
-| **Park & Relocalize Pose** | $(7.413", 118.0")$ | $180.0^\circ$ | Final park pose for all autos & default TeleOp starting/relocalization pose |
+| **Autonomous Park Pose** | $(7.413", 118.0")$ | $180.0^\circ$ | Final park pose for all autonomous routines |
+| **Corner Relocalize Pose** | $(0.0", 144.0")$ | $270.0^\circ$ | Manual D-Pad UP relocalization pose at corner facing opposite wall |
 | **Score Waypoint 2 / 3** | $(58.4", 118.0")$ | $90.0^\circ$ | High-accuracy shooting position in `MaxPointsPossibleRed` |
 
 ### Pinpoint Odometry & Pose Container
@@ -224,8 +228,8 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
 
 | Subsystem Class | Hardware Controlled (Config Name) | Key Behaviors & Features |
 | --- | --- | --- |
-| `DriveSubsystem` | `leftFront`, `rightFront`, `leftRear`, `rightRear` (`DcMotorEx`), `"pinpoint"` (`GoBildaPinpointDriver`) | Direct Mecanum kinematics, 7° steering vector trim (`STEER_TRIM_DEG = 7.0`), motor power scalars, field-centric driver orientation, Pinpoint pose estimation, and IMU heading reset. |
-| `FlowerSubsystem` | `flowerServo` (`Servo`, `"flowerServo"`) | Toggles position between 0° (0.0, CW retracted) and 90° (0.5, CCW deployed). |
+| `DriveSubsystem` | `leftFront`, `rightFront`, `leftRear`, `rightRear` (`DcMotorEx`), `"pinpoint"` (`GoBildaPinpointDriver`) | Direct Mecanum kinematics, 7° steering vector trim (`STEER_TRIM_DEG = 7.0`), active anti-push robot brake hold (Default ACTIVE), motor power scalars, field-centric driver orientation, Pinpoint pose estimation, and IMU heading reset. |
+| `FlowerSubsystem` | `flowerServo` (`Servo`, `"flowerServo"`) | Toggles position between 0° (0.55, CW retracted) and 90° (-0.02, CCW deployed). |
 | `IntakeSubsystem` | `intakeMotor` (`DcMotorEx`, goBILDA 1100 RPM, `"intakeMotor"`) | Inward/outward cargo intaking driven proportionally by analog trigger pressure (`0.0` to `1.0`). |
 | `TransferSubsystem` | `transferMotor` (`DcMotorEx`, goBILDA 1150 RPM, `"transferMotor"`) | Proportional feeding and transfer sequence pushing cargo into flywheel. |
 | `TurretShooterSubsystem` | `shooterMotor1`, `shooterMotor2` (`DcMotorEx`, goBILDA 6000 RPM) | Closed-loop PID + Feedforward dual-motor flywheel control joined via FTCLib `MotorGroup` for synchronized motor power and zero shaft vibration. |
@@ -238,12 +242,13 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
 
 The codebase uses `@Configurable` annotations on key subsystem and utility classes. All `public static` fields in these classes appear automatically in the **FTC Dashboard** or configuration panels for real-time live tuning without recompiling.
 
-### 1. Drivetrain Calibration (`DriveSubsystem`)
+### 1. Drivetrain Calibration & Active Brake (`DriveSubsystem`)
+* **`ACTIVE_BRAKE_DEFAULT`** (Default: `true`): Toggles active robot brake / anti-push hold behavior when joysticks are idle.
+* **`BRAKE_kP`** (Default: `0.30`): Proportional power gain for displacement resistance when pushed.
+* **`BRAKE_kP_HEADING`** (Default: `1.20`): Proportional power gain for rotational resistance when pushed.
+* **`BRAKE_DEADZONE`** (Default: `0.15"`): Displacement threshold in inches before active push resistance kicks in.
 * **`STEER_TRIM_DEG`** (Default: `7.0`): Steering vector trim offset in degrees. Rotates joystick translation inputs to compensate for physical chassis drift/bias so that pushing the stick straight UP drives the robot 100% straight.
-* **`LEFT_FRONT_SCALAR`** (Default: `1.0`): Power multiplier for the front-left wheel motor.
-* **`RIGHT_FRONT_SCALAR`** (Default: `1.0`): Power multiplier for the front-right wheel motor.
-* **`LEFT_REAR_SCALAR`** (Default: `1.0`): Power multiplier for the rear-left wheel motor.
-* **`RIGHT_REAR_SCALAR`** (Default: `1.0`): Power multiplier for the rear-right wheel motor.
+* **`LEFT_FRONT_SCALAR`**, **`RIGHT_FRONT_SCALAR`**, **`LEFT_REAR_SCALAR`**, **`RIGHT_REAR_SCALAR`** (Default: `1.0`): Power multipliers for individual wheel motors.
 
 ### 2. Shooter Flywheel Closed-Loop Tuning (`TurretShooterSubsystem`)
 * **`outtakeVelocityShort`** (Default: `2193.33` ticks/sec ~ 4700 RPM): Target velocity for close-range shots.
@@ -266,8 +271,9 @@ The codebase uses `@Configurable` annotations on key subsystem and utility class
 * **`VEL_MIN_TPS`** (Default: `925.0` ticks/sec) & **`VEL_MAX_TPS`** (Default: `1075.0` ticks/sec): Min and max launch velocity bounds mapped linearly across the distance range.
 * **`HYSTERESIS_BAND`** (Default: `1.5"`): Half-width hysteresis band around $X = 72.0\text{ in}$ to prevent target flickering between Near and Far goals.
 
-### 4. Projectile Ballistics Modeling (`BallisticsConfig`)
+### 4. Projectile Ballistics Modeling & Spin Compensation (`BallisticsConfig`)
 * **`GRAVITY_IN_S2`** (Default: `386.09` in/s²): Gravitational acceleration constant.
+* **`MAGNUS_LIFT_FACTOR`** (Default: `1.00`): Aerodynamic Magnus lift / downforce spin factor. $< 1.00$ compensates for backspin lift (floating trajectory); $> 1.00$ compensates for frontspin downforce (diving trajectory).
 * **`DRAG_COMPENSATION_FACTOR`** (Default: `1.00`): Velocity multiplier (1.0 to 2.0) to compensate for aerodynamic drag.
 * **`TARGET_HEIGHT_IN`** (Default: `36.0"`): Vertical height of HIVE goal entry center above floor.
 * **`LAUNCH_HEIGHT_IN`** (Default: `10.0"`): Vertical height of flywheel release point above floor.
@@ -286,7 +292,108 @@ The codebase uses `@Configurable` annotations on key subsystem and utility class
 
 ---
 
-## 8. Shooter / Outtake Velocity Config
+## 8. Step-by-Step Shooter Tuning & Calibration Protocol
+
+To achieve 100% scoring consistency across all distances, tune the shooter variables in **strict order from first to last** using [`ShooterTuningTeleOp`](file:///C:/Users/lokan/Documents/GitHub/BIOBUZZ14363/TeamCode/src/main/java/opMode/ShooterTuningTeleOp.java) and the **FTC Dashboard** live tuning panel:
+
+```
+  ┌─────────────────────────────────────────────────────────────────┐
+  │ STEP 1: Closed-Loop Motor Velocity Tuning (kV -> kS -> kP -> kD) │
+  └─────────────────────────────────┬───────────────────────────────┘
+                                    │
+                                    ▼
+  ┌─────────────────────────────────────────────────────────────────┐
+  │ STEP 2: Physical Geometry Setup (Heights, Angle, Wheel Size)    │
+  └─────────────────────────────────┬───────────────────────────────┘
+                                    │
+                                    ▼
+  ┌─────────────────────────────────────────────────────────────────┐
+  │ STEP 3: Mid-Range Efficiency Calibration (LAUNCH_EFFICIENCY)    │
+  └─────────────────────────────────┬───────────────────────────────┘
+                                    │
+                                    ▼
+  ┌─────────────────────────────────────────────────────────────────┐
+  │ STEP 4: Aerodynamic & Spin Tuning (MAGNUS_LIFT_FACTOR & DRAG)   │
+  └─────────────────────────────────┬───────────────────────────────┘
+                                    │
+                                    ▼
+  ┌─────────────────────────────────────────────────────────────────┐
+  │ STEP 5: Final Scale & Offset Fine-Tuning (MULTIPLIER & OFFSET) │
+  └─────────────────────────────────────────────────────────────────┘
+```
+
+### Phase 1: Closed-Loop Motor Velocity Tuning (FIRST)
+*Class: `TurretShooterSubsystem`*
+
+> **Goal:** Ensure the dual flywheel motors reach and hold target RPM rapidly and stably before tuning projectile physics.
+
+1. **`kV` (Velocity Feedforward Multiplier) — EDIT FIRST**:
+   * Set `kP = 0`, `kI = 0`, `kD = 0`, `kS = 0`.
+   * Command a fixed target speed (e.g. 4700 RPM).
+   * Increase `kV` until measured RPM matches target RPM at steady state (`kV ≈ 0.000275`).
+2. **`kS` (Static Friction Offset)**:
+   * Increase `kS` slightly (`0.01`–`0.02`) so the wheel overcomes static cogging torque immediately upon spinning up.
+3. **`kP` (Proportional Gain)**:
+   * Increase `kP` (`0.0002`–`0.0008`) to minimize spin-up time and recover quickly when game pieces pass through the wheel.
+4. **`kD` (Derivative Gain)**:
+   * Add small `kD` (`0.00001`–`0.00005`) to dampen overshoot during spin-up.
+5. **`kI` & `maxI` (Integral Gain & Anti-Windup)**:
+   * Set small `kI` (`0.00005`) with `maxI` (`0.05`) to eliminate tiny steady-state RPM errors.
+
+---
+
+### Phase 2: Physical Geometry Measurements (SECOND)
+*Class: `BallisticsConfig`*
+
+> **Goal:** Input exact physical dimensions into the physics model.
+
+1. **`TARGET_HEIGHT_IN`**: Measure height from tile floor to HIVE goal opening center ($36.0\text{ in}$).
+2. **`LAUNCH_HEIGHT_IN`**: Measure height from tile floor to flywheel release point ($10.0\text{ in}$).
+3. **`LAUNCH_ANGLE_DEG`**: Measure fixed hood exit angle above horizontal ($45.0^\circ$).
+4. **`WHEEL_CIRCUMFERENCE_IN`**: Calculate outer circumference of compliant flywheel ($\pi \times \text{diameter} \approx 8.639\text{ in}$).
+5. **`ENCODER_TICKS_PER_REV`**: Set encoder CPR ($28.0$ for goBILDA 6000 RPM motor).
+
+---
+
+### Phase 3: Mid-Range Efficiency Calibration (THIRD)
+*Class: `BallisticsConfig`*
+
+> **Goal:** Calibrate energy transfer efficiency at a baseline mid-field distance.
+
+1. Place the robot at a known mid-range distance ($60.0\text{ inches}$).
+2. Run `ShooterTuningTeleOp` and trigger a test shot.
+3. Adjust **`LAUNCH_EFFICIENCY`** (Default: `0.50` / 50%) until shots land dead center inside the goal bucket:
+   * **Shots SHORT**: Decrease `LAUNCH_EFFICIENCY` (e.g., `0.45` $\rightarrow$ increases required flywheel RPM).
+   * **Shots LONG**: Increase `LAUNCH_EFFICIENCY` (e.g., `0.55` $\rightarrow$ decreases required flywheel RPM).
+
+---
+
+### Phase 4: Aerodynamic Drag & Spin Lift Calibration (FOURTH)
+*Class: `BallisticsConfig`*
+
+> **Goal:** Correct for Magnus spin lift/downforce and air resistance across short and long ranges.
+
+1. Move robot to short range ($36.0\text{ in}$) and long range ($84.0\text{ in} - 108.0\text{ in}$).
+2. **`MAGNUS_LIFT_FACTOR` (Spin Effect)**:
+   * **If long shots float / overshoot high** (backspin lift): Lower `MAGNUS_LIFT_FACTOR` ($< 1.00$, e.g., `0.85`–`0.92`).
+   * **If long shots dive / drop early** (frontspin downforce): Increase `MAGNUS_LIFT_FACTOR` ($> 1.00$, e.g., `1.10`–`1.15`).
+3. **`DRAG_COMPENSATION_FACTOR` (Air Resistance)**:
+   * Increase `DRAG_COMPENSATION_FACTOR` ($1.02$–$1.10$) if long-range shots drop short due to air resistance.
+
+---
+
+### Phase 5: Empirical Scale & Offset Fine-Tuning (LAST)
+*Class: `BallisticsConfig`*
+
+> **Goal:** Apply final empirical scale corrections across all distances.
+
+1. Test shots across all distance intervals (36", 60", 84", 108").
+2. **`TUNING_RPM_MULTIPLIER`**: Adjust multiplier (e.g., `1.02` for +2% global boost) to scale the entire curve.
+3. **`TUNING_RPM_OFFSET`**: Adjust additive offset (e.g., `+50.0` RPM) to fine-tune short-range baseline.
+
+---
+
+## 9. Shooter / Outtake Velocity Config
 
 | Parameter | Value | Specification / Description |
 | --- | --- | --- |
@@ -306,13 +413,14 @@ The codebase uses `@Configurable` annotations on key subsystem and utility class
 
 ---
 
-## 9. Drive Configuration
+## 10. Drive Configuration
 
 | Parameter | Configuration Value | Details |
 | --- | --- | --- |
 | Drivetrain Type | Mecanum Drivetrain | 4 independent Mecanum wheels for omnidirectional translation |
 | Drivetrain Motors | goBILDA Yellow Jacket 425 RPM (`DcMotorEx`) | `leftFront` (REVERSE), `leftRear` (REVERSE), `rightFront` (FORWARD), `rightRear` (FORWARD) |
 | Brake Mode | `DcMotor.ZeroPowerBehavior.BRAKE` | Motors set to `BRAKE` when zero power is applied |
+| Active Anti-Push Brake | `ACTIVE_BRAKE_DEFAULT = true` | Actively applies counter-drive power when joysticks are idle if pushed beyond `BRAKE_DEADZONE` (`0.15"`) |
 | Steering Vector Trim | `STEER_TRIM_DEG = 7.0` | Automatically rotates translation vector by 7.0° so pushing stick straight moves 100% straight |
 | Motor Power Scalars | `LEFT_FRONT_SCALAR`, `RIGHT_FRONT_SCALAR`, `LEFT_REAR_SCALAR`, `RIGHT_REAR_SCALAR` = `1.0` | `@Configurable` per-wheel power multipliers for build tolerance compensation |
 | Localizer Hardware | GoBilda Pinpoint Driver (`"pinpoint"`) | Hardware odometry localizer with 2-wheel 4-bar odometry pods |
@@ -322,7 +430,7 @@ The codebase uses `@Configurable` annotations on key subsystem and utility class
 
 ---
 
-## 10. Library / Dependency Versions
+## 11. Library / Dependency Versions
 
 | Library / Framework | Dependency Group & Artifact | Version | Notes |
 | --- | --- | --- | --- |
@@ -334,7 +442,7 @@ The codebase uses `@Configurable` annotations on key subsystem and utility class
 
 ---
 
-## 11. Hardware Summary Table
+## 12. Hardware Summary Table
 
 | Device Name (HardwareMap Config) | Device Type / Class | Subsystem / Function |
 | --- | --- | --- |
@@ -352,7 +460,7 @@ The codebase uses `@Configurable` annotations on key subsystem and utility class
 
 ---
 
-## 12. Branch Structure
+## 13. Branch Structure
 
 - **`comp 2`** (**Main Active Branch**): Primary competition branch created for **League Meet 2**. It branches directly off `comp 1` and builds upon its existing features with refactored high-speed field-centric drive, 7° steering vector trim, FTCLib `MotorGroup` dual-motor flywheel synchronization, 3-element autonomous routine (`twoTiptwoFlowerRed`), and streamlined single-perspective TeleOp.
 - **`comp 1`**: Baseline competition codebase used for **League Meet 1**. Serves as the foundation branch from which `comp 2` originated.
