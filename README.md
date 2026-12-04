@@ -144,6 +144,7 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
 | Button / Trigger | Component / Command | Action Description |
 | --- | --- | --- |
 | `A Button` | `VisionTeleOp` | Toggle Turret Mode (Odometry Auto-Tracking <-> Manual Co-Driver Stick Control) |
+| `B Button` | `DriveSubsystem` | Toggle Active Robot Brake / Anti-Push Hold (Default ACTIVE) |
 | `Left Stick X` | `TurretSubsystem` | Manual Turret Rotation input when in Manual Turret Mode |
 | `Right Bumper` | `TurretShooterSubsystem` | Increase Shooter Flywheel target velocity (+100 ticks/sec ~ +215 RPM) |
 | `Left Bumper` | `TurretShooterSubsystem` | Decrease Shooter Flywheel target velocity (-100 ticks/sec ~ -215 RPM) |
@@ -157,11 +158,11 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
 | `MaxPointsPossibleRed` | `@Autonomous(name = "max points possible", group = "Autonomous")` | Autonomous | Comprehensive 12-path Red Alliance trajectory (4 gamepieces max potential). Preload shoot, 3 Flower intakes, 3 waypoint shots while stopped, 80% speed scaling on Path 10 & 11, zero-strafe linear paths, and final park at `(7.413", 118.0", 180°)`. |
 | `twoTiptwoFlowerRed` | `@Autonomous(name = "twoTiptwoFlowerRed", group = "Autonomous")` | Autonomous | Primary Red Alliance 6-path trajectory (3 gamepieces max potential). Preload shoot, 2 Flower intakes (2.5s each with pre-deploy 5" before path end), 2 waypoint shots while stopped, zero-strafe linear paths, and final park at `(7.413", 118.0", 180°)`. |
 | `ShootAndParkRed` | `@Autonomous(name = "ShootAndParkRed", group = "Autonomous")` | Autonomous | Baseline Red Alliance autonomous routine (1 gamepiece max potential). Shoots preloaded element while stopped and parks at `(7.413", 118.0", 180°)`. Saves pose for TeleOp handoff. |
-| `RedVisionTeleOp` | `@TeleOp(name = "Red Vision TeleOp", group = "Competition")` | TeleOp | Competition TeleOp for Red Alliance featuring high-speed direct Mecanum drive with 7° steering vector trim (`STEER_TRIM_DEG = 7.0`), automated Pinpoint odometry turret tracking, and dynamic flywheel velocity. |
+| `RedVisionTeleOp` | `@TeleOp(name = "Red Vision TeleOp", group = "Competition")` | TeleOp | Competition TeleOp for Red Alliance featuring high-speed direct Mecanum drive with 7° steering vector trim (`STEER_TRIM_DEG = 7.0`), active anti-push robot brake hold (Default ACTIVE, toggled by Co-Driver B Button), automated Pinpoint odometry turret tracking, and dynamic flywheel velocity. |
 | `RedLimelightVisionTeleOp` | `@TeleOp(name = "Red Limelight TeleOp", group = "Competition")` | TeleOp | Competition TeleOp integrating Limelight 3A vision targeting with Pinpoint odometry fallback. |
 | `BasicFieldCentricTeleOp` | `@TeleOp(name = "Basic Field Centric", group = "Test")` | TeleOp | Standalone lightweight field-centric drive test OpMode using goBILDA Pinpoint. |
 | `ShooterTuningTeleOp` | `@TeleOp(name = "Shooter Tuning TeleOp", group = "Tuning")` | TeleOp | Tuning OpMode for closed-loop shooter velocity calibration and telemetry diagnostics. |
-| `VisionTeleOp` | Abstract Base Class | TeleOp Base | Base class extending `CommandOpMode` providing single-driver controls, automated goal tracking, and Autonomous-to-TeleOp pose handoffs. |
+| `VisionTeleOp` | Abstract Base Class | TeleOp Base | Base class extending `CommandOpMode` providing single-driver controls, automated goal tracking, active robot brake hold, and Autonomous-to-TeleOp pose handoffs. |
 
 *(Note: Redundant Blue OpModes were removed due to field symmetry).*
 
@@ -218,7 +219,7 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
 | Component / Class | Mechanism / Sensor | Capabilities | OpModes Used In |
 | --- | --- | --- | --- |
 | `VisionSubsystem` & `HiveGoalTracker` | GoBilda Pinpoint Odometry (`DriveSubsystem`) | Real-time robot pose estimation, active goal selection with 1.5" hysteresis, Euclidean distance calculation, and field-relative turret auto-aiming. | `RedVisionTeleOp`, `MaxPointsPossibleRed`, `twoTiptwoFlowerRed`, `ShootAndParkRed` |
-| `PoseStorage` (`util.PoseStorage`) | Static Pose Container | Stores `public static Pose currentPose` saved at the end of Autonomous for seamless handoff to TeleOp. | All Autonomous & TeleOp OpModes |
+| `PoseStorage` (`util.PoseStorage`) | Static Pose Container | Stores `public static Pose currentPose = (7.413", 118.0", 180°)` saved at the end of Autonomous for seamless handoff to TeleOp. | All Autonomous & TeleOp OpModes |
 
 ---
 
@@ -226,8 +227,8 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
 
 | Subsystem Class | Hardware Controlled (Config Name) | Key Behaviors & Features |
 | --- | --- | --- |
-| `DriveSubsystem` | `leftFront`, `rightFront`, `leftRear`, `rightRear` (`DcMotorEx`), `"pinpoint"` (`GoBildaPinpointDriver`) | Direct Mecanum kinematics, 7° steering vector trim (`STEER_TRIM_DEG = 7.0`), motor power scalars, field-centric driver orientation, Pinpoint pose estimation, and IMU heading reset. |
-| `FlowerSubsystem` | `flowerServo` (`Servo`, `"flowerServo"`) | Toggles position between 0° (0.0, CW retracted) and 90° (0.5, CCW deployed). |
+| `DriveSubsystem` | `leftFront`, `rightFront`, `leftRear`, `rightRear` (`DcMotorEx`), `"pinpoint"` (`GoBildaPinpointDriver`) | Direct Mecanum kinematics, 7° steering vector trim (`STEER_TRIM_DEG = 7.0`), active anti-push robot brake hold (Default ACTIVE), motor power scalars, field-centric driver orientation, Pinpoint pose estimation, and IMU heading reset. |
+| `FlowerSubsystem` | `flowerServo` (`Servo`, `"flowerServo"`) | Toggles position between 0° (0.55, CW retracted) and 90° (-0.02, CCW deployed). |
 | `IntakeSubsystem` | `intakeMotor` (`DcMotorEx`, goBILDA 1100 RPM, `"intakeMotor"`) | Inward/outward cargo intaking driven proportionally by analog trigger pressure (`0.0` to `1.0`). |
 | `TransferSubsystem` | `transferMotor` (`DcMotorEx`, goBILDA 1150 RPM, `"transferMotor"`) | Proportional feeding and transfer sequence pushing cargo into flywheel. |
 | `TurretShooterSubsystem` | `shooterMotor1`, `shooterMotor2` (`DcMotorEx`, goBILDA 6000 RPM) | Closed-loop PID + Feedforward dual-motor flywheel control joined via FTCLib `MotorGroup` for synchronized motor power and zero shaft vibration. |
@@ -240,12 +241,13 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
 
 The codebase uses `@Configurable` annotations on key subsystem and utility classes. All `public static` fields in these classes appear automatically in the **FTC Dashboard** or configuration panels for real-time live tuning without recompiling.
 
-### 1. Drivetrain Calibration (`DriveSubsystem`)
+### 1. Drivetrain Calibration & Active Brake (`DriveSubsystem`)
+* **`ACTIVE_BRAKE_DEFAULT`** (Default: `true`): Toggles active robot brake / anti-push hold behavior when joysticks are idle.
+* **`BRAKE_kP`** (Default: `0.30`): Proportional power gain for displacement resistance when pushed.
+* **`BRAKE_kP_HEADING`** (Default: `1.20`): Proportional power gain for rotational resistance when pushed.
+* **`BRAKE_DEADZONE`** (Default: `0.15"`): Displacement threshold in inches before active push resistance kicks in.
 * **`STEER_TRIM_DEG`** (Default: `7.0`): Steering vector trim offset in degrees. Rotates joystick translation inputs to compensate for physical chassis drift/bias so that pushing the stick straight UP drives the robot 100% straight.
-* **`LEFT_FRONT_SCALAR`** (Default: `1.0`): Power multiplier for the front-left wheel motor.
-* **`RIGHT_FRONT_SCALAR`** (Default: `1.0`): Power multiplier for the front-right wheel motor.
-* **`LEFT_REAR_SCALAR`** (Default: `1.0`): Power multiplier for the rear-left wheel motor.
-* **`RIGHT_REAR_SCALAR`** (Default: `1.0`): Power multiplier for the rear-right wheel motor.
+* **`LEFT_FRONT_SCALAR`**, **`RIGHT_FRONT_SCALAR`**, **`LEFT_REAR_SCALAR`**, **`RIGHT_REAR_SCALAR`** (Default: `1.0`): Power multipliers for individual wheel motors.
 
 ### 2. Shooter Flywheel Closed-Loop Tuning (`TurretShooterSubsystem`)
 * **`outtakeVelocityShort`** (Default: `2193.33` ticks/sec ~ 4700 RPM): Target velocity for close-range shots.
@@ -315,6 +317,7 @@ The codebase uses `@Configurable` annotations on key subsystem and utility class
 | Drivetrain Type | Mecanum Drivetrain | 4 independent Mecanum wheels for omnidirectional translation |
 | Drivetrain Motors | goBILDA Yellow Jacket 425 RPM (`DcMotorEx`) | `leftFront` (REVERSE), `leftRear` (REVERSE), `rightFront` (FORWARD), `rightRear` (FORWARD) |
 | Brake Mode | `DcMotor.ZeroPowerBehavior.BRAKE` | Motors set to `BRAKE` when zero power is applied |
+| Active Anti-Push Brake | `ACTIVE_BRAKE_DEFAULT = true` | Actively applies counter-drive power when joysticks are idle if pushed beyond `BRAKE_DEADZONE` (`0.15"`) |
 | Steering Vector Trim | `STEER_TRIM_DEG = 7.0` | Automatically rotates translation vector by 7.0° so pushing stick straight moves 100% straight |
 | Motor Power Scalars | `LEFT_FRONT_SCALAR`, `RIGHT_FRONT_SCALAR`, `LEFT_REAR_SCALAR`, `RIGHT_REAR_SCALAR` = `1.0` | `@Configurable` per-wheel power multipliers for build tolerance compensation |
 | Localizer Hardware | GoBilda Pinpoint Driver (`"pinpoint"`) | Hardware odometry localizer with 2-wheel 4-bar odometry pods |

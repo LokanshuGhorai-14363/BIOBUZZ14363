@@ -46,6 +46,16 @@ public class DriveSubsystem extends SubsystemBase {
     /** Steering Trim Offset (degrees): Corrects 7° joystick/chassis bias so pushing stick straight moves 100% straight. */
     public static double STEER_TRIM_DEG     = 7.0;
 
+    // Active Robot Brake / Anti-Push Hold Configurable Parameters
+    public static boolean ACTIVE_BRAKE_DEFAULT = true;
+    public static double BRAKE_kP              = 0.30; // Proportional power gain for displacement resistance
+    public static double BRAKE_kP_HEADING      = 1.20; // Proportional power gain for rotational resistance
+    public static double BRAKE_DEADZONE        = 0.15; // Inches displacement before active push resistance kicks in
+
+    private boolean activeBrakeEnabled = ACTIVE_BRAKE_DEFAULT;
+    private boolean isBrakeHolding     = false;
+    private Pose brakeHoldPose         = null;
+
     private Alliance currentAlliance = Alliance.RED;
 
     /**
@@ -82,6 +92,29 @@ public class DriveSubsystem extends SubsystemBase {
     }
 
     /**
+     * Toggles active robot brake / anti-push hold ON/OFF (called by Co-Driver B button).
+     */
+    public void toggleActiveBrake() {
+        this.activeBrakeEnabled = !this.activeBrakeEnabled;
+        if (!this.activeBrakeEnabled) {
+            isBrakeHolding = false;
+            brakeHoldPose = null;
+        }
+    }
+
+    public boolean isActiveBrakeEnabled() {
+        return activeBrakeEnabled;
+    }
+
+    public void setActiveBrakeEnabled(boolean enabled) {
+        this.activeBrakeEnabled = enabled;
+        if (!enabled) {
+            isBrakeHolding = false;
+            brakeHoldPose = null;
+        }
+    }
+
+    /**
      * Rotates joystick translation inputs by STEER_TRIM_DEG to counteract chassis drift/bias.
      */
     private double[] applySteerTrim(double forward, double strafe) {
@@ -106,55 +139,105 @@ public class DriveSubsystem extends SubsystemBase {
     }
 
     /**
-     * Direct robot-centric mecanum drive with steering trim applied.
+     * Direct robot-centric mecanum drive with steering trim applied and active anti-push brake.
      *
      * @param forward  robot forward power (+1 = forward)
      * @param strafe   robot strafe power (+1 = strafe left)
      * @param rotation robot rotation power (+1 = turn CCW)
      */
     public void drive(double forward, double strafe, double rotation) {
-        double[] trimmed = applySteerTrim(forward, strafe);
-        driveMotors(trimmed[0], trimmed[1], rotation);
+        boolean driverInputActive = Math.abs(forward) > 0.03 || Math.abs(strafe) > 0.03 || Math.abs(rotation) > 0.03;
+
+        if (driverInputActive || !activeBrakeEnabled) {
+            isBrakeHolding = false;
+            brakeHoldPose = null;
+            double[] trimmed = applySteerTrim(forward, strafe);
+            driveMotors(trimmed[0], trimmed[1], rotation);
+        } else {
+            applyActiveBrakeHold();
+        }
     }
 
     /**
-     * Field-centric mecanum drive calibrated for driver station position (0, 72) facing opposite wall at X = 144.
-     *
-     * <p>Driver Perspective (Red Alliance at X=0, Y=72 facing +X towards X=144):<br>
-     *   - Stick UP   (+fwd) = +X direction (towards opposite wall X = 144)<br>
-     *   - Stick DOWN (-fwd) = -X direction (towards driver wall X = 0)<br>
-     *   - Stick LEFT (+str) = +Y direction (towards top wall Y = 144, driver's left)<br>
-     *   - Stick RIGHT(-str) = -Y direction (towards bottom wall Y = 0, driver's right)</p>
+     * Field-centric mecanum drive calibrated for driver station position (0, 72) facing opposite wall at X = 144,
+     * with active anti-push robot brake hold when joysticks are idle.
      *
      * @param forward  driver forward input (+1 = push away from driver towards X = 144)
      * @param strafe   driver strafe input (+1 = driver left towards Y = 144)
      * @param rotation driver rotation input (+1 = turn CCW)
      */
     public void driveFieldCentric(double forward, double strafe, double rotation) {
-        double[] trimmed = applySteerTrim(forward, strafe);
-        double fwd = trimmed[0];
-        double str = trimmed[1];
+        boolean driverInputActive = Math.abs(forward) > 0.03 || Math.abs(strafe) > 0.03 || Math.abs(rotation) > 0.03;
 
-        double fieldX;
-        double fieldY;
+        if (driverInputActive || !activeBrakeEnabled) {
+            isBrakeHolding = false;
+            brakeHoldPose = null;
 
-        if (currentAlliance == Alliance.RED) {
-            fieldX = fwd;
-            fieldY = str;
+            double[] trimmed = applySteerTrim(forward, strafe);
+            double fwd = trimmed[0];
+            double str = trimmed[1];
+
+            double fieldX;
+            double fieldY;
+
+            if (currentAlliance == Alliance.RED) {
+                fieldX = fwd;
+                fieldY = str;
+            } else {
+                fieldX = -fwd;
+                fieldY = -str;
+            }
+
+            double heading = getHeading();
+            double cos = Math.cos(heading);
+            double sin = Math.sin(heading);
+
+            // Transform field vector to robot local frame
+            double robotX =  fieldX * cos + fieldY * sin;
+            double robotY = -fieldX * sin + fieldY * cos;
+
+            driveMotors(robotX, robotY, rotation);
         } else {
-            fieldX = -fwd;
-            fieldY = -str;
+            applyActiveBrakeHold();
+        }
+    }
+
+    /**
+     * Actively resists external forces/pushes when joysticks are idle and active brake is enabled.
+     */
+    private void applyActiveBrakeHold() {
+        if (!isBrakeHolding || brakeHoldPose == null) {
+            brakeHoldPose = getPose();
+            isBrakeHolding = true;
         }
 
-        double heading = getHeading();
-        double cos = Math.cos(heading);
-        double sin = Math.sin(heading);
+        Pose pose = getPose();
+        double dx = brakeHoldPose.x() - pose.x();
+        double dy = brakeHoldPose.y() - pose.y();
+        double dHeading = util.HiveGoalTracker.normalizeAngle(brakeHoldPose.heading() - pose.heading());
 
-        // Transform field vector to robot local frame
-        double robotX =  fieldX * cos + fieldY * sin;
-        double robotY = -fieldX * sin + fieldY * cos;
+        double distErr = Math.hypot(dx, dy);
 
-        driveMotors(robotX, robotY, rotation);
+        if (distErr > BRAKE_DEADZONE || Math.abs(dHeading) > Math.toRadians(1.5)) {
+            double fieldXResist = dx * BRAKE_kP;
+            double fieldYResist = dy * BRAKE_kP;
+            double rotResist    = dHeading * BRAKE_kP_HEADING;
+
+            fieldXResist = Math.max(-0.75, Math.min(0.75, fieldXResist));
+            fieldYResist = Math.max(-0.75, Math.min(0.75, fieldYResist));
+            rotResist    = Math.max(-0.75, Math.min(0.75, rotResist));
+
+            double heading = getHeading();
+            double cos = Math.cos(heading);
+            double sin = Math.sin(heading);
+
+            double robotX =  fieldXResist * cos + fieldYResist * sin;
+            double robotY = -fieldXResist * sin + fieldYResist * cos;
+
+            driveMotors(robotX, robotY, rotResist);
+        } else {
+            driveMotors(0, 0, 0);
+        }
     }
 
     /**

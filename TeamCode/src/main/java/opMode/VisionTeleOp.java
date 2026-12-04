@@ -236,6 +236,10 @@ public abstract class VisionTeleOp extends CommandOpMode {
         new GamepadButton(coDriverGamepad, GamepadKeys.Button.A)
                 .whenPressed(() -> manualTurretMode = !manualTurretMode);
 
+        // B Button: Toggle Active Robot Brake / Anti-Push Hold (Default Active)
+        new GamepadButton(coDriverGamepad, GamepadKeys.Button.B)
+                .whenPressed(driveSubsystem::toggleActiveBrake);
+
         // Right Bumper: Increase shooter flywheel velocity target (+100 ticks/sec ~ +215 RPM)
         new GamepadButton(coDriverGamepad, GamepadKeys.Button.RIGHT_BUMPER)
                 .whenPressed(() -> {
@@ -345,6 +349,7 @@ public abstract class VisionTeleOp extends CommandOpMode {
                 goalTracker.getTargetX(), goalTracker.getTargetY(),
                 goalTracker.getDistanceInches()));
         telemetry.addData("Auto-Aim", autoAimEnabled ? "ON" : "OFF");
+        telemetry.addData("Active Brake", driveSubsystem.isActiveBrakeEnabled() ? "ACTIVE (Resists Pushing)" : "OFF");
         telemetry.addData("Hdg Err", String.format("%.1f°", goalTracker.getHeadingErrorDeg()));
         telemetry.addData("Turret Mode", manualTurretMode
                 ? "MANUAL (Gamepad 2 Stick X Analog @ Max 250°/s)"
