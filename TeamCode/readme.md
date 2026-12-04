@@ -29,7 +29,7 @@ Built on the FTC SDK 12.0.0, this codebase utilizes the FTCLib Command-Based fra
 2. [Autonomous Routines & Scoring Potential](#2-autonomous-routines--scoring-potential)
 3. [Gamepad Controls](#3-gamepad-controls)
 4. [OpModes](#4-opmodes)
-5. [Pinpoint Odometry Goal Aiming & Pose Storage](#5-pinpoint-odometry-goal-aiming--pose-storage)
+5. [Pinpoint Odometry Goal Aiming, Field Graph & Pose Storage](#5-pinpoint-odometry-goal-aiming-field-graph--pose-storage)
 6. [Subsystems](#6-subsystems)
 7. [Configurable Variables & FTC Dashboard Panels](#7-configurable-variables--ftc-dashboard-panels)
 8. [Shooter / Outtake Velocity Config](#8-shooter--outtake-velocity-config)
@@ -167,12 +167,56 @@ Because the FTC competition field layout is perfectly symmetrical between the Re
 
 ---
 
-## 5. Pinpoint Odometry Goal Aiming & Pose Storage
+## 5. Pinpoint Odometry Goal Aiming, Field Graph & Pose Storage
 
-| Component / Class | Mechanism / Sensor | Capabilities | OpModes Used In | Field Goals & Parameters |
-| --- | --- | --- | --- | --- |
-| `VisionSubsystem` & `HiveGoalTracker` | GoBilda Pinpoint Odometry (`DriveSubsystem`) | Real-time robot pose estimation, active goal selection with 1.5" hysteresis, Euclidean distance calculation, and field-relative turret auto-aiming. | `RedVisionTeleOp`, `MaxPointsPossibleRed`, `twoTiptwoFlowerRed`, `ShootAndParkRed` | Red Goals: (60in, 60in) & (84in, 60in)<br>Blue Goals: (60in, 84in) & (84in, 84in) |
-| `PoseStorage` (`util.PoseStorage`) | Static Pose Container | Stores `public static Pose currentPose = (7.413", 118.0", 180°)` saved at the end of Autonomous for seamless handoff to TeleOp. | All Autonomous & TeleOp OpModes | Fallback to default pose `(7.413", 118.0", 180°)` if Autonomous is skipped |
+### Field Coordinate System Graph & Map
+
+```
+  Y = 144" (TOP WALL / BACK WALL)
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │                                                                         │
+  │  [Park / Relocalize Pose]                     [Score Waypoint 2 / 3]    │
+  │  (7.413", 118.0", 180°)                       (58.4", 118.0", 90°)      │
+  │            ▲                                             ▲              │
+  │            │                                             │              │
+  │            │              ┌────────────────┐             │              │
+  │            │              │ BLUE HIVES     │             │              │
+  │            │              │ (60,84) (84,84)│             │              │
+  │            │              └────────────────┘             │              │
+  │            │   - - - - - - - - - - - - - - - - - - - -   │  X = 72"     │
+  │            │              ┌────────────────┐             │ (Field Mid)  │
+  │            │              │ RED HIVES      │             │              │
+  │            │              │ (60,60) (84,60)│             │              │
+  │            │              └────────────────┘             │              │
+  │            │                                             │              │
+  │            │                                             │              │
+  │  [Driver Station (0, 72)]                                │              │
+  │  (Facing +X downfield)                                   │              │
+  │                                                      (62.6", 7.81", 90°)│
+  │                                                      [Start Pose]       │
+  └─────────────────────────────────────────────────────────────────────────┘
+  (0,0) ORIGIN (BOTTOM-LEFT)                             X = 144" (RIGHT WALL)
+```
+
+### Key Field Coordinates Summary Table
+
+| Location / Landmark Name | Field Coordinates $(X, Y)$ | Heading ($\theta$) | Purpose / Function |
+| --- | --- | --- | --- |
+| **Field Origin** | $(0.0", 0.0")$ | N/A | Bottom-Left corner tile origin of field grid |
+| **Driver Station Position** | $(0.0", 72.0")$ | $0.0^\circ$ | Left wall driver position facing $+X$ downfield towards $X=144"$ |
+| **Red Start Pose** | $(62.6", 7.81")$ | $90.0^\circ$ | Autonomous starting pose for `max points possible` & `twoTiptwoFlowerRed` |
+| **Red Near HIVE Goal** | $(60.0", 60.0")$ | N/A | Red Alliance Near HIVE Goal (Targeted when $X < 72.0"$) |
+| **Red Far HIVE Goal** | $(84.0", 60.0")$ | N/A | Red Alliance Far HIVE Goal (Targeted when $X \ge 72.0"$) |
+| **Blue Near HIVE Goal** | $(60.0", 84.0")$ | N/A | Blue Alliance Near HIVE Goal (Targeted when $X < 72.0"$) |
+| **Blue Far HIVE Goal** | $(84.0", 84.0")$ | N/A | Blue Alliance Far HIVE Goal (Targeted when $X \ge 72.0"$) |
+| **Park & Relocalize Pose** | $(7.413", 118.0")$ | $180.0^\circ$ | Final park pose for all autos & default TeleOp starting/relocalization pose |
+| **Score Waypoint 2 / 3** | $(58.4", 118.0")$ | $90.0^\circ$ | High-accuracy shooting position in `MaxPointsPossibleRed` |
+
+### Pinpoint Odometry & Pose Container
+| Component / Class | Mechanism / Sensor | Capabilities | OpModes Used In |
+| --- | --- | --- | --- |
+| `VisionSubsystem` & `HiveGoalTracker` | GoBilda Pinpoint Odometry (`DriveSubsystem`) | Real-time robot pose estimation, active goal selection with 1.5" hysteresis, Euclidean distance calculation, and field-relative turret auto-aiming. | `RedVisionTeleOp`, `MaxPointsPossibleRed`, `twoTiptwoFlowerRed`, `ShootAndParkRed` |
+| `PoseStorage` (`util.PoseStorage`) | Static Pose Container | Stores `public static Pose currentPose = (7.413", 118.0", 180°)` saved at the end of Autonomous for seamless handoff to TeleOp. | All Autonomous & TeleOp OpModes |
 
 ---
 

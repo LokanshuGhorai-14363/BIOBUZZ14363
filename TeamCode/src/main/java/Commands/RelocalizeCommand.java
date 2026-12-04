@@ -9,9 +9,9 @@ import Subsystems.VisionSubsystem;
 
 /**
  * RelocalizeCommand — Immediately resets the robot's Pinpoint odometry pose
- * to the known Top-Left Square position (12.0in, 132.0in, 270°).
+ * to the known Corner Relocalize position (0.0in, 144.0in, 270°).
  *
- * Triggered by D-Pad UP when the robot is placed in the top-left square.
+ * Triggered by D-Pad UP when the robot is placed in the corner position.
  */
 public class RelocalizeCommand extends CommandBase {
 
