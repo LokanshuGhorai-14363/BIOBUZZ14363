@@ -37,7 +37,7 @@ public class VisionSubsystem extends SubsystemBase {
     public static final double ROBOT_LENGTH_INCHES = 14.5;
 
     // ────────────────────────── Starting & Relocalize Poses ──────────────────
-    // Default TeleOp fallback starting pose
+    // Default TeleOp fallback starting pose (7.413", 118.0", 180°)
     public static final Pose RED_START_POSE = new Pose(7.413, 118.0, Math.toRadians(180.0));
     public static final Pose BLUE_START_POSE = new Pose(136.75, 80.75, Math.toRadians(180.0));
     // Relocalize pose at corner (0, 144) facing the opposite wall (270°)
@@ -132,14 +132,21 @@ public class VisionSubsystem extends SubsystemBase {
         double relativeAngleRad = HiveGoalTracker.normalizeAngle(globalGoalAngle - robotPose.heading());
         double relativeAngleDeg = Math.toDegrees(relativeAngleRad);
 
+        // Normalize relative angle into [-90°, +90°] turret sweep range for rear-facing robot orientations
+        if (relativeAngleDeg > 90.0) {
+            relativeAngleDeg -= 180.0;
+        } else if (relativeAngleDeg < -90.0) {
+            relativeAngleDeg += 180.0;
+        }
+
         if (INVERT_TURRET_DIRECTION) {
             relativeAngleDeg = -relativeAngleDeg;
         }
 
-        // Apply turret center offset (100.0° = straight forward)
+        // Apply turret center offset
         double commandedAngle = relativeAngleDeg + TURRET_ZERO_OFFSET_DEG;
 
-        // Clamp to physical limits [0, 200]
+        // Clamp to physical limits [MIN_ANGLE_DEG, MAX_ANGLE_DEG]
         return Math.max(TurretSubsystem.MIN_ANGLE_DEG, Math.min(TurretSubsystem.MAX_ANGLE_DEG, commandedAngle));
     }
 }

@@ -145,17 +145,14 @@ public class BallisticsConfig {
     // ── Velocity clamps (ticks/sec) ──────────────────────────────────────────
 
     /**
-     * Minimum shooter velocity in <b>ticks/sec</b> that the ballistics calculator
-     * will ever return.  Acts as a safety floor so the flywheel never stalls on
-     * short-range shots.
+     * Minimum shooter velocity in <b>ticks/sec</b> (4000 RPM).
      */
-    public static double MIN_VELOCITY_TPS = 500.0;
+    public static double MIN_VELOCITY_TPS = 1866.67;
 
     /**
-     * Maximum shooter velocity in <b>ticks/sec</b>.  Prevents commanding speeds
-     * the motor cannot physically reach.
+     * Maximum shooter velocity in <b>ticks/sec</b> for field edge shots (4100 RPM).
      */
-    public static double MAX_VELOCITY_TPS = 3500.0;
+    public static double MAX_VELOCITY_TPS = 1913.33;
 
     // ── Encoder constant (copied from TurretShooterSubsystem for convenience) ─
 
@@ -172,5 +169,5 @@ public class BallisticsConfig {
      * <p>This should match {@code TurretShooterSubsystem.outtakeVelocityShort}
      * so behavior degrades gracefully to the old hardcoded default.
      */
-    public static double FALLBACK_VELOCITY_TPS = 1843.33;
+    public static double FALLBACK_VELOCITY_TPS = 1866.67;
 }

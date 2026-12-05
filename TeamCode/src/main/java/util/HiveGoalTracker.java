@@ -95,14 +95,14 @@ public class HiveGoalTracker {
     /** Distance (inches) at or below which we use the minimum launch velocity. */
     public static double DIST_MIN_IN = 12.0;
 
-    /** Distance (inches) at or above which we use the maximum launch velocity. */
-    public static double DIST_MAX_IN = 72.0;
+    /** Distance (inches) at or above which we use the maximum launch velocity (farthest field edge). */
+    public static double DIST_MAX_IN = 106.0;
 
-    /** Flywheel velocity (ticks/sec) for shortest-range shots (legacy linear fallback). */
-    public static double VEL_MIN_TPS = 925.0;
+    /** Flywheel velocity (ticks/sec) for shortest-range shots (4000 RPM). */
+    public static double VEL_MIN_TPS = 1866.67;
 
-    /** Flywheel velocity (ticks/sec) for longest-range shots (legacy linear fallback). */
-    public static double VEL_MAX_TPS = 1075.0;
+    /** Flywheel velocity (ticks/sec) for longest-range shots at field edges (4100 RPM). */
+    public static double VEL_MAX_TPS = 1913.33;
 
     /**
      * When {@code true} (default), {@link #getSuggestedLaunchVelocity()} uses the

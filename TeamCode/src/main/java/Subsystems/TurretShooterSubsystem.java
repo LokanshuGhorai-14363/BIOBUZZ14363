@@ -41,18 +41,18 @@ public class TurretShooterSubsystem extends SubsystemBase {
 
     // ── PID & Feedforward Coefficients (Motor 1) ─────────────────────────────
     // Calibrated tuned values from empirical testing
-    public static double kP1 = 0.0075;   // Motor 1 Proportional gain
-    public static double kI1 = 0.0;      // Motor 1 Integral gain
-    public static double kD1 = 0.0;      // Motor 1 Derivative gain
-    public static double kS1 = 0.06;     // Motor 1 Static friction feedforward
-    public static double kV1 = 0.000275; // Motor 1 Velocity feedforward
+    public static double kP1 = 0.0006;  // Motor 1 Proportional gain
+    public static double kI1 = 0.00005; // Motor 1 Integral gain
+    public static double kD1 = 0.00011; // Motor 1 Derivative gain
+    public static double kS1 = 0.066;   // Motor 1 Static friction feedforward
+    public static double kV1 = 0.00026; // Motor 1 Velocity feedforward
 
     // ── PID & Feedforward Coefficients (Motor 2) ─────────────────────────────
-    public static double kP2 = 0.0075;   // Motor 2 Proportional gain
-    public static double kI2 = 0.0;      // Motor 2 Integral gain
-    public static double kD2 = 0.0;      // Motor 2 Derivative gain
-    public static double kS2 = 0.06;     // Motor 2 Static friction feedforward
-    public static double kV2 = 0.000275; // Motor 2 Velocity feedforward
+    public static double kP2 = 0.0007;  // Motor 2 Proportional gain
+    public static double kI2 = 0.00006; // Motor 2 Integral gain
+    public static double kD2 = 0.00012; // Motor 2 Derivative gain
+    public static double kS2 = 0.065;   // Motor 2 Static friction feedforward
+    public static double kV2 = 0.00027; // Motor 2 Velocity feedforward
 
     public static double maxI = 0.08;   // Shared integral anti-windup clamp
 
@@ -79,8 +79,8 @@ public class TurretShooterSubsystem extends SubsystemBase {
     public static double VELOCITY_EMA_ALPHA     = 0.70;
 
     // ── Shooting Speed Values (Ticks per second) ─────────────────────────────
-    public static double outtakeVelocityShort = 1843.33; // 3950 RPM starting target (3950/60 * 28 = 1843.33 ticks/sec; 1843 ticks/sec = 3949.29 RPM)
-    public static double outtakeVelocityLong  = 2800.0;  // 6000 RPM max target
+    public static double outtakeVelocityShort = 1866.67; // 4000 RPM starting target (4000/60 * 28 = 1866.67 ticks/sec)
+    public static double outtakeVelocityLong  = 1913.33; // 4100 RPM max field-edge target (4100/60 * 28 = 1913.33 ticks/sec)
 
     public static double shotSpeedMin       = 0.0;
     public static double shotSpeedMax       = 3500.0; // ~7500 RPM max ticks/sec

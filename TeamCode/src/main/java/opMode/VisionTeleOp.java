@@ -136,6 +136,11 @@ public abstract class VisionTeleOp extends CommandOpMode {
         driveSubsystem.setPose(startPose);
         goalTracker.update(startPose);
 
+        // Aim turret at active goal immediately on init
+        double initialTurretAngle = visionSubsystem.calculateOdometryTurretAngle(startPose);
+        turretSubsystem.setAngle(initialTurretAngle);
+        turretSubsystem.periodic();
+
         // 5. Gamepad setup
         driverGamepad   = new GamepadEx(gamepad1);
         coDriverGamepad = new GamepadEx(gamepad2);
@@ -155,6 +160,45 @@ public abstract class VisionTeleOp extends CommandOpMode {
         telemetry.addData(">> Start Pose", String.format("(%.1f\", %.1f\", %.1f°)",
                 startPose.x(), startPose.y(), Math.toDegrees(startPose.heading())));
         telemetry.update();
+    }
+
+    @Override
+    public void runOpMode() throws InterruptedException {
+        initialize();
+
+        // Continuous goal tracking & telemetry update during INIT loop before driver presses START
+        while (!isStarted() && !isStopRequested()) {
+            if (allHubs != null) {
+                for (LynxModule hub : allHubs) {
+                    hub.clearBulkCache();
+                }
+            }
+            Pose pose = driveSubsystem.getPose();
+            if (goalTracker != null) {
+                goalTracker.update(pose);
+            }
+            double targetTurretAngle = visionSubsystem.calculateOdometryTurretAngle(pose);
+            turretSubsystem.setAngle(targetTurretAngle);
+            turretSubsystem.periodic();
+
+            // Transmit telemetry to Driver Station & Panels web dashboard
+            telemetry.addLine(">> Vision TeleOp Initialized (Single-Driver Mode)");
+            telemetry.addData(">> Alliance", alliance);
+            telemetry.addData(">> Target Goal", String.format("%s (%.1f\", %.1f\")",
+                    goalTracker.isTargetingFar() ? "FAR" : "NEAR",
+                    goalTracker.getTargetX(), goalTracker.getTargetY()));
+            telemetry.addData(">> Target Turret Angle", String.format("%.1f°", targetTurretAngle));
+            telemetry.addData(">> Start Pose", String.format("(%.1f\", %.1f\", %.1f°)",
+                    pose.x(), pose.y(), Math.toDegrees(pose.heading())));
+            telemetry.update();
+            idle();
+        }
+
+        // Run scheduler once match is active
+        while (!isStopRequested() && opModeIsActive()) {
+            run();
+        }
+        reset();
     }
 
     protected void configureDefaultCommands() {
@@ -243,21 +287,21 @@ public abstract class VisionTeleOp extends CommandOpMode {
         new GamepadButton(coDriverGamepad, GamepadKeys.Button.B)
                 .whenPressed(driveSubsystem::toggleActiveBrake);
 
-        // Right Bumper: Increase shooter flywheel velocity target (+100 RPM)
+        // Right Bumper: Increase shooter flywheel velocity target (+75 RPM)
         new GamepadButton(coDriverGamepad, GamepadKeys.Button.RIGHT_BUMPER)
                 .whenPressed(() -> {
                     dynamicVelocityEnabled = false;
                     double currentRPM = turretShooterSubsystem.getTargetRPM();
-                    double newRPM = (currentRPM <= 0) ? 3950.0 : currentRPM + 100.0;
+                    double newRPM = (currentRPM <= 0) ? 4000.0 : currentRPM + 75.0;
                     turretShooterSubsystem.setTargetRPM(newRPM);
                 });
 
-        // Left Bumper: Decrease shooter flywheel velocity target (-100 RPM)
+        // Left Bumper: Decrease shooter flywheel velocity target (-75 RPM)
         new GamepadButton(coDriverGamepad, GamepadKeys.Button.LEFT_BUMPER)
                 .whenPressed(() -> {
                     dynamicVelocityEnabled = false;
                     double currentRPM = turretShooterSubsystem.getTargetRPM();
-                    double newRPM = Math.max(0.0, currentRPM - 100.0);
+                    double newRPM = Math.max(0.0, currentRPM - 75.0);
                     turretShooterSubsystem.setTargetRPM(newRPM);
                 });
     }

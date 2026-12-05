@@ -13,6 +13,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 import Subsystems.VisionSubsystem.Alliance;
+import util.HiveGoalTracker;
 
 /**
  * DriveSubsystem — High-speed Mecanum drive matching BasicFieldCentricTeleOp performance.
@@ -38,18 +39,18 @@ public class DriveSubsystem extends SubsystemBase {
     private final DcMotorEx rightRear;
 
     // Drivetrain motor power scalars to compensate for build tolerances & weight distribution
-    public static double LEFT_FRONT_SCALAR  = 1.0;
+    public static double LEFT_FRONT_SCALAR  = 1.1;
     public static double RIGHT_FRONT_SCALAR = 1.0;
-    public static double LEFT_REAR_SCALAR   = 1.0;
+    public static double LEFT_REAR_SCALAR   = 1.1;
     public static double RIGHT_REAR_SCALAR  = 1.0;
 
-    /** Steering Trim Offset (degrees): Corrects 7° joystick/chassis bias so pushing stick straight moves 100% straight. */
-    public static double STEER_TRIM_DEG     = 7.0;
+    /** Steering Trim Offset (degrees): Corrects joystick/chassis bias so pushing stick straight moves 100% straight. */
+    public static double STEER_TRIM_DEG     = 0.0;
 
     // Active Robot Brake / Anti-Push Hold Configurable Parameters
     public static boolean ACTIVE_BRAKE_DEFAULT = true;
-    public static double BRAKE_kP              = 0.30; // Proportional power gain for displacement resistance
-    public static double BRAKE_kP_HEADING      = 1.20; // Proportional power gain for rotational resistance
+    public static double BRAKE_kP              = 0.09; // Proportional power gain for displacement resistance
+    public static double BRAKE_kP_HEADING      = 1.50; // Proportional power gain for rotational resistance
     public static double BRAKE_DEADZONE        = 0.15; // Inches displacement before active push resistance kicks in
 
     private boolean activeBrakeEnabled = ACTIVE_BRAKE_DEFAULT;
@@ -214,7 +215,7 @@ public class DriveSubsystem extends SubsystemBase {
         Pose pose = getPose();
         double dx = brakeHoldPose.x() - pose.x();
         double dy = brakeHoldPose.y() - pose.y();
-        double dHeading = util.HiveGoalTracker.normalizeAngle(brakeHoldPose.heading() - pose.heading());
+        double dHeading = HiveGoalTracker.normalizeAngle(brakeHoldPose.heading() - pose.heading());
 
         double distErr = Math.hypot(dx, dy);
 
