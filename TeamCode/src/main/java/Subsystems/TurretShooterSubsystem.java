@@ -39,12 +39,22 @@ public class TurretShooterSubsystem extends SubsystemBase {
     public static DcMotorSimple.Direction MOTOR_1_DIRECTION = DcMotorSimple.Direction.REVERSE;
     public static DcMotorSimple.Direction MOTOR_2_DIRECTION = DcMotorSimple.Direction.FORWARD;
 
-    // ── PID & Feedforward Coefficients ───────────────────────────────────────
+    // ── PID & Feedforward Coefficients (Motor 1) ─────────────────────────────
     // Calibrated tuned values from empirical testing
-    public static double kP   = 0.0075; // Proportional gain
-    public static double kI   = 0.0;    // Integral gain
-    public static double kD   = 0.0;    // Derivative gain
-    public static double maxI = 0.08;   // Integral anti-windup clamp
+    public static double kP1 = 0.0075;   // Motor 1 Proportional gain
+    public static double kI1 = 0.0;      // Motor 1 Integral gain
+    public static double kD1 = 0.0;      // Motor 1 Derivative gain
+    public static double kS1 = 0.06;     // Motor 1 Static friction feedforward
+    public static double kV1 = 0.000275; // Motor 1 Velocity feedforward
+
+    // ── PID & Feedforward Coefficients (Motor 2) ─────────────────────────────
+    public static double kP2 = 0.0075;   // Motor 2 Proportional gain
+    public static double kI2 = 0.0;      // Motor 2 Integral gain
+    public static double kD2 = 0.0;      // Motor 2 Derivative gain
+    public static double kS2 = 0.06;     // Motor 2 Static friction feedforward
+    public static double kV2 = 0.000275; // Motor 2 Velocity feedforward
+
+    public static double maxI = 0.08;   // Shared integral anti-windup clamp
 
     // ── Rapid Post-Shot Recovery / Bang-Bang Boost ───────────────────────────
     /** Enable full-power acceleration boost during spin-up and post-shot recovery. */
@@ -53,11 +63,6 @@ public class TurretShooterSubsystem extends SubsystemBase {
     public static double recoveryThresholdRPM   = 80.0;
     /** Motor power (0.0 to 1.0) applied during fast recovery boost. */
     public static double recoveryPower          = 1.0;
-
-    // ── Feedforward Coefficients (normalized 0.0 to 1.0 power) ────────────────
-    public static double kS = 0.06;     // Static friction feedforward
-    public static double kV = 0.000275; // Velocity feedforward
-    public static double kA = 0.0;      // Acceleration constant
 
     // ── Dual-Motor Active Cross-Coupling Equalizer Gain ──────────────────────
     /** Proportional gain to dynamically equalize Motor 1 and Motor 2 RPMs. */
@@ -101,8 +106,21 @@ public class TurretShooterSubsystem extends SubsystemBase {
     private double motor1RPM = 0.0;
     private double motor2RPM = 0.0;
 
-    private double integralSum = 0.0;
-    private double lastError = 0.0;
+    /** Per-motor EMA velocity and PID state. */
+    private static class MotorPidState {
+        double filteredVelocity = 0.0;
+        double integralSum = 0.0;
+        double lastError = 0.0;
+
+        void reset() {
+            filteredVelocity = 0.0;
+            integralSum = 0.0;
+            lastError = 0.0;
+        }
+    }
+
+    private final MotorPidState pidState1 = new MotorPidState();
+    private final MotorPidState pidState2 = new MotorPidState();
     private long lastTimeNanos = System.nanoTime();
     private boolean isSpinning = true;
     private boolean isRecoveryActive = false;
@@ -178,8 +196,8 @@ public class TurretShooterSubsystem extends SubsystemBase {
         this.targetVelocity = Math.max(shotSpeedMin, Math.min(shotSpeedMax, ticksPerSecond));
         this.isSpinning = (targetVelocity > 0);
         if (!isSpinning) {
-            integralSum = 0.0;
-            lastError = 0.0;
+            pidState1.reset();
+            pidState2.reset();
             state = ShooterState.IDLE;
         }
     }
@@ -212,34 +230,39 @@ public class TurretShooterSubsystem extends SubsystemBase {
     public void stop() {
         this.targetVelocity = 0.0;
         this.isSpinning = false;
-        this.integralSum = 0.0;
-        this.lastError = 0.0;
+        this.pidState1.reset();
+        this.pidState2.reset();
         this.isRecoveryActive = false;
         this.state = ShooterState.IDLE;
-        setMotorPower(0.0);
+        setMotorPowers(0.0, 0.0);
     }
 
     /**
-     * Set motor powers with active cross-coupling RPM balance correction
+     * Set independent motor powers with active cross-coupling RPM balance correction
      * so Motor 1 and Motor 2 run at the exact same RPM.
      */
-    private void setMotorPower(double basePower) {
-        if (!isSpinning || basePower <= 0.0) {
+    private void setMotorPowers(double m1BasePower, double m2BasePower) {
+        if (!isSpinning || (m1BasePower <= 0.0 && m2BasePower <= 0.0)) {
             if (shooterMotorGroup != null) shooterMotorGroup.set(0.0);
             if (shooterMotor1 != null) shooterMotor1.setPower(0.0);
             if (shooterMotor2 != null) shooterMotor2.setPower(0.0);
             return;
         }
 
-        // Active cross-coupling RPM equalizer calculation
+        // Active cross-coupling RPM equalizer calculation (only when both motors are driven)
         double syncCorrection = 0.0;
-        if (shooterMotor1 != null && shooterMotor2 != null && Math.abs(basePower) > 0.05) {
+        if (shooterMotor1 != null && shooterMotor2 != null
+                && m1BasePower > 0.05 && m2BasePower > 0.05) {
             double rpmErrorDiff = motor1RPM - motor2RPM; // >0 means M1 faster than M2
             syncCorrection = MOTOR_SYNC_KP * rpmErrorDiff;
         }
 
-        double m1Power = Math.max(-1.0, Math.min(1.0, (basePower - syncCorrection) * MOTOR_1_SCALAR));
-        double m2Power = Math.max(-1.0, Math.min(1.0, (basePower + syncCorrection) * MOTOR_2_SCALAR));
+        double m1Power = (m1BasePower > 0.0)
+                ? Math.max(0.0, Math.min(1.0, (m1BasePower - syncCorrection) * MOTOR_1_SCALAR))
+                : 0.0;
+        double m2Power = (m2BasePower > 0.0)
+                ? Math.max(0.0, Math.min(1.0, (m2BasePower + syncCorrection) * MOTOR_2_SCALAR))
+                : 0.0;
 
         if (shooterMotor1 != null) shooterMotor1.setPower(m1Power);
         if (shooterMotor2 != null) shooterMotor2.setPower(m2Power);
@@ -322,6 +345,46 @@ public class TurretShooterSubsystem extends SubsystemBase {
         return isSpinning && Math.abs(getTargetRPM() - getCurrentRPM()) <= RPM_TOLERANCE;
     }
 
+    /**
+     * Smooths raw encoder velocity with the configured EMA filter and stores it on {@code pidState}.
+     */
+    private double updateFilteredVelocity(double rawVelocity, MotorPidState pidState) {
+        if (pidState.filteredVelocity == 0.0) {
+            pidState.filteredVelocity = rawVelocity;
+        } else {
+            double alpha = Math.max(0.05, Math.min(1.0, VELOCITY_EMA_ALPHA));
+            pidState.filteredVelocity = (alpha * rawVelocity) + ((1.0 - alpha) * pidState.filteredVelocity);
+        }
+        return pidState.filteredVelocity;
+    }
+
+    /**
+     * Computes clamped motor power [0.0, 1.0] for one motor using its own PID + SV feedforward gains.
+     */
+    private double computeMotorPower(
+            MotorPidState pidState,
+            double kP, double kI, double kD, double kS, double kV,
+            double dt) {
+        double error = targetVelocity - pidState.filteredVelocity;
+
+        pidState.integralSum += error * dt;
+        if (kI > 0) {
+            double maxIntegralTerm = maxI / kI;
+            pidState.integralSum = Math.max(-maxIntegralTerm, Math.min(maxIntegralTerm, pidState.integralSum));
+        } else {
+            pidState.integralSum = 0.0;
+        }
+
+        double derivative = (error - pidState.lastError) / dt;
+        pidState.lastError = error;
+
+        double pidOutput = (kP * error) + (kI * pidState.integralSum) + (kD * derivative);
+        double feedForward = (kS * Math.signum(targetVelocity)) + (kV * targetVelocity);
+
+        double power = Math.max(-1.0, Math.min(1.0, pidOutput + feedForward));
+        return Double.isNaN(power) ? 0.0 : power;
+    }
+
     // ───────────────────────────── Background Automation ──────────────────────
 
     @Override
@@ -334,9 +397,9 @@ public class TurretShooterSubsystem extends SubsystemBase {
         lastTimeNanos = nowNanos;
 
         if (!isSpinning || targetVelocity <= 0) {
-            setMotorPower(0.0);
-            integralSum = 0.0;
-            lastError = 0.0;
+            setMotorPowers(0.0, 0.0);
+            pidState1.reset();
+            pidState2.reset();
             isRecoveryActive = false;
             state = ShooterState.IDLE;
             motor1Velocity = 0.0;
@@ -365,21 +428,15 @@ public class TurretShooterSubsystem extends SubsystemBase {
                 }
             }
 
-            double rawVelocity;
-            if (shooterMotor1 != null && shooterMotor2 != null) {
-                rawVelocity = (motor1Velocity + motor2Velocity) / 2.0;
-            } else if (shooterMotor1 != null) {
-                rawVelocity = motor1Velocity;
-            } else {
-                rawVelocity = motor2Velocity;
-            }
+            double filtered1 = (shooterMotor1 != null) ? updateFilteredVelocity(motor1Velocity, pidState1) : 0.0;
+            double filtered2 = (shooterMotor2 != null) ? updateFilteredVelocity(motor2Velocity, pidState2) : 0.0;
 
-            // Exponential Moving Average (EMA) low-pass filter to smooth encoder sampling noise
-            if (currentVelocity == 0.0) {
-                currentVelocity = rawVelocity;
+            if (shooterMotor1 != null && shooterMotor2 != null) {
+                currentVelocity = (filtered1 + filtered2) / 2.0;
+            } else if (shooterMotor1 != null) {
+                currentVelocity = filtered1;
             } else {
-                double alpha = Math.max(0.05, Math.min(1.0, VELOCITY_EMA_ALPHA));
-                currentVelocity = (alpha * rawVelocity) + ((1.0 - alpha) * currentVelocity);
+                currentVelocity = filtered2;
             }
 
             double currentRPM = getCurrentRPM();
@@ -395,36 +452,29 @@ public class TurretShooterSubsystem extends SubsystemBase {
             // Rapid Post-Shot Recovery / Bang-Bang Boost Check:
             isRecoveryActive = useRecoveryBoost && (rpmError > recoveryThresholdRPM);
 
-            double power;
+            double m1Power = 0.0;
+            double m2Power = 0.0;
             if (isRecoveryActive) {
-                power = Math.signum(targetVelocity) * recoveryPower;
-                lastError = targetVelocity - currentVelocity;
-            } else {
-                // Standard PID error calculation (in ticks/sec)
-                double error = targetVelocity - currentVelocity;
-
-                integralSum += error * dt;
-                if (kI > 0) {
-                    double maxIntegralTerm = maxI / kI;
-                    integralSum = Math.max(-maxIntegralTerm, Math.min(maxIntegralTerm, integralSum));
+                double boostPower = Math.signum(targetVelocity) * recoveryPower;
+                if (shooterMotor1 != null) {
+                    m1Power = boostPower;
+                    pidState1.lastError = targetVelocity - pidState1.filteredVelocity;
                 }
-
-                double derivative = (error - lastError) / dt;
-                lastError = error;
-
-                double pidOutput = (kP * error) + (kI * integralSum) + (kD * derivative);
-                double feedForward = (kS * Math.signum(targetVelocity)) + (kV * targetVelocity);
-
-                double unclampedPower = pidOutput + feedForward;
-                power = Math.max(-1.0, Math.min(1.0, unclampedPower));
-
-                if (Double.isNaN(power)) {
-                    power = 0.0;
+                if (shooterMotor2 != null) {
+                    m2Power = boostPower;
+                    pidState2.lastError = targetVelocity - pidState2.filteredVelocity;
+                }
+            } else {
+                if (shooterMotor1 != null) {
+                    m1Power = computeMotorPower(pidState1, kP1, kI1, kD1, kS1, kV1, dt);
+                }
+                if (shooterMotor2 != null) {
+                    m2Power = computeMotorPower(pidState2, kP2, kI2, kD2, kS2, kV2, dt);
                 }
             }
 
-            // Command synchronized power to joined motor group
-            setMotorPower(power);
+            // Command independent PIDSV powers with optional cross-coupling RPM equalizer
+            setMotorPowers(m1Power, m2Power);
         }
 
         if (telemetry != null) {
