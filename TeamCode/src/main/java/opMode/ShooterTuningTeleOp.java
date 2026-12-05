@@ -157,7 +157,7 @@ public class ShooterTuningTeleOp extends CommandOpMode {
     private static final double TELEMETRY_INTERVAL_MS = 20.0; // 50 Hz Driver Station update
 
     private Alliance currentAlliance = Alliance.RED;
-    private boolean flywheelSpinningUserToggle = false;
+    private boolean flywheelSpinningUserToggle = true; // Started by default
 
     // Edge-detection states for gamepad buttons
     private boolean lastDpadUp = false;
@@ -346,9 +346,9 @@ public class ShooterTuningTeleOp extends CommandOpMode {
     private void handleLiveTuningControls() {
         boolean lbModifier = gamepad1.left_bumper || gamepad2.left_bumper;
 
-        // Step sizes based on modifier
+        // Step sizes based on modifier (100 RPM step for D-Pad Left/Right)
         double multStep = lbModifier ? 0.001 : 0.005;
-        double offsetStep = lbModifier ? 2.0 : 10.0;
+        double offsetStep = lbModifier ? 20.0 : 100.0;
 
         // D-Pad UP: Increment COMPROMISE_MULTIPLIER
         boolean dpadUp = gamepad1.dpad_up || gamepad2.dpad_up;

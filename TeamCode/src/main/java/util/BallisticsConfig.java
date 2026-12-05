@@ -113,10 +113,9 @@ public class BallisticsConfig {
 
     /**
      * Outer circumference of the flywheel in <b>inches</b>.
-     * <p>Formula: {@code Math.PI * diameter_in}.
-     * Default: π × 2.75″ (compliant wheel) ≈ 8.639″.
+     * <p>goBILDA 3614 Series 72mm Rhino Wheel: π × (72mm / 25.4 mm/in) ≈ 8.9054 in.
      */
-    public static double WHEEL_CIRCUMFERENCE_IN = Math.PI * 2.75;
+    public static double WHEEL_CIRCUMFERENCE_IN = Math.PI * (72.0 / 25.4);
 
     /**
      * Launch efficiency / slip factor  (0 &lt; η ≤ 1.0).
@@ -173,5 +172,5 @@ public class BallisticsConfig {
      * <p>This should match {@code TurretShooterSubsystem.outtakeVelocityShort}
      * so behavior degrades gracefully to the old hardcoded default.
      */
-    public static double FALLBACK_VELOCITY_TPS = 2193.33;
+    public static double FALLBACK_VELOCITY_TPS = 1843.33;
 }

@@ -146,6 +146,9 @@ public abstract class VisionTeleOp extends CommandOpMode {
         // 7. Button & Trigger bindings
         configureBindings();
 
+        // 8. Start shooter flywheel spinning by default
+        spinUpFlywheelGuaranteed();
+
         telemetry.addLine(">> Vision TeleOp Initialized (Single-Driver Mode)");
         telemetry.addData(">> Alliance", alliance);
         telemetry.addData(">> Auto-Aim", autoAimEnabled ? "ACTIVE" : "DISABLED");
@@ -240,20 +243,22 @@ public abstract class VisionTeleOp extends CommandOpMode {
         new GamepadButton(coDriverGamepad, GamepadKeys.Button.B)
                 .whenPressed(driveSubsystem::toggleActiveBrake);
 
-        // Right Bumper: Increase shooter flywheel velocity target (+100 ticks/sec ~ +215 RPM)
+        // Right Bumper: Increase shooter flywheel velocity target (+100 RPM)
         new GamepadButton(coDriverGamepad, GamepadKeys.Button.RIGHT_BUMPER)
                 .whenPressed(() -> {
-                    double currentVel = turretShooterSubsystem.getTargetVelocity();
-                    double newVel = (currentVel <= 0) ? TurretShooterSubsystem.outtakeVelocityShort : currentVel + 100.0;
-                    turretShooterSubsystem.setTargetVelocity(newVel);
+                    dynamicVelocityEnabled = false;
+                    double currentRPM = turretShooterSubsystem.getTargetRPM();
+                    double newRPM = (currentRPM <= 0) ? 3950.0 : currentRPM + 100.0;
+                    turretShooterSubsystem.setTargetRPM(newRPM);
                 });
 
-        // Left Bumper: Decrease shooter flywheel velocity target (-100 ticks/sec ~ -215 RPM)
+        // Left Bumper: Decrease shooter flywheel velocity target (-100 RPM)
         new GamepadButton(coDriverGamepad, GamepadKeys.Button.LEFT_BUMPER)
                 .whenPressed(() -> {
-                    double currentVel = turretShooterSubsystem.getTargetVelocity();
-                    double newVel = Math.max(0.0, currentVel - 100.0);
-                    turretShooterSubsystem.setTargetVelocity(newVel);
+                    dynamicVelocityEnabled = false;
+                    double currentRPM = turretShooterSubsystem.getTargetRPM();
+                    double newRPM = Math.max(0.0, currentRPM - 100.0);
+                    turretShooterSubsystem.setTargetRPM(newRPM);
                 });
     }
 

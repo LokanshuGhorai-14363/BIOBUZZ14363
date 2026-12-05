@@ -18,10 +18,10 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 @Configurable
 public class FlowerSubsystem extends SubsystemBase {
 
-    // Servo positions & direction (0.55 = UP/Raised rest state, -0.02 = DOWN/Lowered state)
+    // Servo positions & direction (0.70 = UP/Raised rest state, 0.00 = DOWN/Lowered state)
     public static Servo.Direction SERVO_DIRECTION = Servo.Direction.FORWARD;
-    public static double POS_0_DEG  = 0.55;  // UP / Raised position
-    public static double POS_90_DEG = -0.02; // DOWN / Lowered position
+    public static double POS_0_DEG  = 0.70;  // UP / Raised position
+    public static double POS_90_DEG = 0.00;  // DOWN / Lowered position
 
     public static int PWM_MIN_US = 450;
     public static int PWM_MAX_US = 2500;
