@@ -478,13 +478,17 @@ public class TurretShooterSubsystem extends SubsystemBase {
         }
 
         if (telemetry != null) {
+            double targetRPM = getTargetRPM();
+            double m1Error = targetRPM - motor1RPM;
+            double m2Error = targetRPM - motor2RPM;
+
             telemetry.addData("Shooter Group Active", (shooterMotorGroup != null));
             telemetry.addData("Shooter M1 Found", (shooterMotor1 != null));
             telemetry.addData("Shooter M2 Found", (shooterMotor2 != null));
             telemetry.addData("Shooter State", state);
-            telemetry.addData("Shooter Target RPM", getTargetRPM());
-            telemetry.addData("Shooter M1 RPM", String.format(Locale.US, "%.0f RPM (Power: %.2f)", motor1RPM, getMotor1Power()));
-            telemetry.addData("Shooter M2 RPM", String.format(Locale.US, "%.0f RPM (Power: %.2f)", motor2RPM, getMotor2Power()));
+            telemetry.addData("Shooter Target RPM", targetRPM);
+            telemetry.addData("Shooter M1 RPM", String.format(Locale.US, "%.0f RPM (Err: %+.0f | Pwr: %.2f)", motor1RPM, m1Error, getMotor1Power()));
+            telemetry.addData("Shooter M2 RPM", String.format(Locale.US, "%.0f RPM (Err: %+.0f | Pwr: %.2f)", motor2RPM, m2Error, getMotor2Power()));
             telemetry.addData("Shooter Motor Scalars", String.format(Locale.US, "M1: %.2fx | M2: %.2fx", MOTOR_1_SCALAR, MOTOR_2_SCALAR));
             telemetry.addData("Shooter M1/M2 Delta", String.format(Locale.US, "%.0f RPM", getRPMDelta()));
             if (shooterMotor1 != null && shooterMotor2 != null) {

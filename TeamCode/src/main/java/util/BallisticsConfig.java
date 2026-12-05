@@ -54,19 +54,19 @@ public class BallisticsConfig {
      * Vertical height of the goal opening center <b>above the floor</b> (inches).
      * Measure from tile surface to the center of the HIVE goal entry.
      */
-    public static double TARGET_HEIGHT_IN = 36.0;
+    public static double TARGET_HEIGHT_IN = 60.0;
 
     /**
      * Vertical height of the shooter release point <b>above the floor</b> (inches).
      * Measure from tile surface to the point where the game element leaves the hood.
      */
-    public static double LAUNCH_HEIGHT_IN = 10.0;
+    public static double LAUNCH_HEIGHT_IN = 13.0;
 
     /**
      * Depth offset (inches) added to the horizontal distance so the trajectory
      * apex / landing point sits inside the goal bucket rather than right at the lip.
      */
-    public static double TARGET_DEPTH_OFFSET_IN = 3.0;
+    public static double TARGET_DEPTH_OFFSET_IN = 12.0;
 
     // ═══════════════════════════════════════════════════════════════════════════
     //  §3  Launch Angle (Fixed Hood)
@@ -77,13 +77,13 @@ public class BallisticsConfig {
      * For an adjustable hood, write an additional control loop that sets this
      * value each cycle before the ballistics calculation runs.
      */
-    public static double LAUNCH_ANGLE_DEG = 45.0;
+    public static double LAUNCH_ANGLE_DEG = 80.0;
 
     /** Minimum allowable launch angle (degrees).  Prevents nonsensical flat shots. */
-    public static double LAUNCH_ANGLE_MIN_DEG = 10.0;
+    public static double LAUNCH_ANGLE_MIN_DEG = 45.0;
 
     /** Maximum allowable launch angle (degrees).  Prevents nearly vertical lobs. */
-    public static double LAUNCH_ANGLE_MAX_DEG = 80.0;
+    public static double LAUNCH_ANGLE_MAX_DEG = 90.0;
 
     // ═══════════════════════════════════════════════════════════════════════════
     //  §4  Distance Calibration
