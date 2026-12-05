@@ -40,24 +40,24 @@ public class TurretShooterSubsystem extends SubsystemBase {
     public static DcMotorSimple.Direction MOTOR_2_DIRECTION = DcMotorSimple.Direction.FORWARD;
 
     // ── PID & Feedforward Coefficients ───────────────────────────────────────
-    // Reset to 0.0 for fresh PID/Feedforward tuning session
-    public static double kP   = 0.0;  // Proportional gain
-    public static double kI   = 0.0;  // Integral gain
-    public static double kD   = 0.0;  // Derivative gain
-    public static double maxI = 0.08; // Integral anti-windup clamp
+    // Calibrated tuned values from empirical testing
+    public static double kP   = 0.0075; // Proportional gain
+    public static double kI   = 0.0;    // Integral gain
+    public static double kD   = 0.0;    // Derivative gain
+    public static double maxI = 0.08;   // Integral anti-windup clamp
 
     // ── Rapid Post-Shot Recovery / Bang-Bang Boost ───────────────────────────
-    /** Enable full-power acceleration boost during spin-up and post-shot recovery. (Disabled for clean PID tuning) */
-    public static boolean useRecoveryBoost      = false;
+    /** Enable full-power acceleration boost during spin-up and post-shot recovery. */
+    public static boolean useRecoveryBoost      = true;
     /** RPM drop threshold below target to activate max-power recovery boost (80 RPM drop). */
     public static double recoveryThresholdRPM   = 80.0;
     /** Motor power (0.0 to 1.0) applied during fast recovery boost. */
     public static double recoveryPower          = 1.0;
 
     // ── Feedforward Coefficients (normalized 0.0 to 1.0 power) ────────────────
-    public static double kS = 0.0; // Static friction feedforward
-    public static double kV = 0.0; // Velocity feedforward
-    public static double kA = 0.0; // Acceleration constant
+    public static double kS = 0.06;     // Static friction feedforward
+    public static double kV = 0.000275; // Velocity feedforward
+    public static double kA = 0.0;      // Acceleration constant
 
     // ── Dual-Motor Active Cross-Coupling Equalizer Gain ──────────────────────
     /** Proportional gain to dynamically equalize Motor 1 and Motor 2 RPMs. */
