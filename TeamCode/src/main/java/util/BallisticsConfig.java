@@ -74,10 +74,8 @@ public class BallisticsConfig {
 
     /**
      * Fixed mechanical launch angle in <b>degrees above horizontal</b>.
-     * For an adjustable hood, write an additional control loop that sets this
-     * value each cycle before the ballistics calculation runs.
      */
-    public static double LAUNCH_ANGLE_DEG = 80.0;
+    public static double LAUNCH_ANGLE_DEG = 60.0;
 
     /** Minimum allowable launch angle (degrees).  Prevents nonsensical flat shots. */
     public static double LAUNCH_ANGLE_MIN_DEG = 45.0;

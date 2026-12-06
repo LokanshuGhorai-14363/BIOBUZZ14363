@@ -23,6 +23,7 @@ import Subsystems.TurretSubsystem;
 import Subsystems.VisionSubsystem;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
+import util.HiveGoalTracker;
 import util.PoseStorage;
 
 /**
@@ -56,9 +57,10 @@ public class ShootAndParkRed extends OpMode {
     // ── Poses & Waypoints ─────────────────────────────────────────────────────
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose startPose     = poseFactory.of(62.5509, 7.8128, 90.0);
+    // Start Pose: 36" from left wall (X = 36.0), back against Y = 0 wall (Y = 7.25), facing downfield (Heading = 90°)
+    private final Pose startPose     = poseFactory.of(36.0, 7.25, 90.0);
     private final Pose path1End      = poseFactory.of(7.413, 118.0, 180.0);
-    private final Pose path1Control1 = poseFactory.of(15.5237, 76.9035, 0.0);
+    private final Pose path1Control1 = poseFactory.of(20.0, 65.0, 135.0);
 
     // ── Trajectory Path ───────────────────────────────────────────────────────
     private Path path1;
@@ -110,6 +112,7 @@ public class ShootAndParkRed extends OpMode {
     @Override
     public void init_loop() {
         flowerSubsystem.setAngle0();
+        trackGoalAndAim();
     }
 
     @Override
@@ -212,7 +215,7 @@ public class ShootAndParkRed extends OpMode {
 
     private void trackGoalAndAim() {
         Pose currentPose = follower.pose();
-        util.HiveGoalTracker tracker = visionSubsystem.getGoalTracker();
+        HiveGoalTracker tracker = visionSubsystem.getGoalTracker();
         tracker.update(currentPose);
 
         // ── 1. Turret aiming ─────────────────────────────────────────────────
@@ -239,11 +242,11 @@ public class ShootAndParkRed extends OpMode {
         if (telemetry != null) {
             double targetRPM  = turretShooterSubsystem.getTargetRPM();
             double currentRPM = turretShooterSubsystem.getCurrentRPM();
-            telemetry.addData("Goal Dist (in)", String.format(java.util.Locale.US, "%.1f", distanceIn));
-            telemetry.addData("Ballistics Vel (tps)", String.format(java.util.Locale.US, "%.0f%s",
+            telemetry.addData("Goal Dist (in)", String.format(Locale.US, "%.1f", distanceIn));
+            telemetry.addData("Ballistics Vel (tps)", String.format(Locale.US, "%.0f%s",
                     velocity, usedFallback ? " [FALLBACK]" : ""));
             telemetry.addData("Target / Current RPM",
-                    String.format(java.util.Locale.US, "%.0f / %.0f", targetRPM, currentRPM));
+                    String.format(Locale.US, "%.0f / %.0f", targetRPM, currentRPM));
         }
     }
 }

@@ -89,22 +89,22 @@ public class ShooterTuningTeleOp extends CommandOpMode {
      * @deprecated Use {@link BallisticsConfig#WHEEL_CIRCUMFERENCE_IN} (inches) instead.
      *             This field exists only for backward-compatible Dashboard display.
      */
-    public static double WHEEL_CIRCUMFERENCE_CM = 21.99;
+    public static double WHEEL_CIRCUMFERENCE_CM = 22.61;
 
     /**
      * @deprecated Use {@link BallisticsConfig#LAUNCH_ANGLE_DEG} instead.
      */
-    public static double LAUNCH_ANGLE_DEGREES = 45.0;
+    public static double LAUNCH_ANGLE_DEGREES = 60.0;
 
     /**
      * @deprecated Use {@link BallisticsConfig#TARGET_HEIGHT_IN} instead.
      */
-    public static double TARGET_HEIGHT_INCHES = 36.0;
+    public static double TARGET_HEIGHT_INCHES = 60.0;
 
     /**
      * @deprecated Use {@link BallisticsConfig#TARGET_DEPTH_OFFSET_IN} instead.
      */
-    public static double TARGET_DEPTH_OFFSET_INCHES = 3.0;
+    public static double TARGET_DEPTH_OFFSET_INCHES = 12.0;
 
     /**
      * @deprecated Use {@link BallisticsConfig#LAUNCH_EFFICIENCY} instead.
@@ -255,11 +255,15 @@ public class ShooterTuningTeleOp extends CommandOpMode {
                     }
                 });
 
-        // B Button (Hold to Shoot): Feed intake and transfer into shooter (No Flower Servo)
+        // B Button (Hold to Shoot): Feed intake and transfer into shooter (Waits for Target RPM)
         new GamepadButton(driverGamepad, GamepadKeys.Button.B)
                 .whileHeld(() -> {
                     intakeSubsystem.spinIn(1.0);
-                    transferSubsystem.spinProportional(0.75);
+                    if (turretShooterSubsystem.isAtTargetSpeed()) {
+                        transferSubsystem.spinProportional(0.75);
+                    } else {
+                        transferSubsystem.stop();
+                    }
                 })
                 .whenReleased(() -> {
                     intakeSubsystem.stop();

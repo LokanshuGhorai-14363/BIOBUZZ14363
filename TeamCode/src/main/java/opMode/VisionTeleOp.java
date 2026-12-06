@@ -248,14 +248,18 @@ public abstract class VisionTeleOp extends CommandOpMode {
             intakeSubsystem.stop();
         });
 
-        // ── B Button (Shoot Button): Intake + Transfer + Shooter Flywheel (No Flower Servo) ──
+        // ── B Button (Shoot Button): Intake + Transfer + Shooter Flywheel (Waits for Target RPM) ──
         new GamepadButton(driverGamepad, GamepadKeys.Button.B)
                 .whileHeld(() -> {
                     if (!turretShooterSubsystem.isSpinning()) {
                         spinUpFlywheelGuaranteed();
                     }
                     intakeSubsystem.spinIn(1.0);
-                    transferSubsystem.spinProportional(0.75);
+                    if (turretShooterSubsystem.isAtTargetSpeed()) {
+                        transferSubsystem.spinProportional(0.75);
+                    } else {
+                        transferSubsystem.stop();
+                    }
                 })
                 .whenReleased(() -> {
                     intakeSubsystem.stop();
@@ -287,21 +291,21 @@ public abstract class VisionTeleOp extends CommandOpMode {
         new GamepadButton(coDriverGamepad, GamepadKeys.Button.B)
                 .whenPressed(driveSubsystem::toggleActiveBrake);
 
-        // Right Bumper: Increase shooter flywheel velocity target (+75 RPM)
+        // Right Bumper: Increase shooter flywheel velocity target (+50 RPM)
         new GamepadButton(coDriverGamepad, GamepadKeys.Button.RIGHT_BUMPER)
                 .whenPressed(() -> {
                     dynamicVelocityEnabled = false;
                     double currentRPM = turretShooterSubsystem.getTargetRPM();
-                    double newRPM = (currentRPM <= 0) ? 4000.0 : currentRPM + 75.0;
+                    double newRPM = (currentRPM <= 0) ? 4000.0 : currentRPM + 50.0;
                     turretShooterSubsystem.setTargetRPM(newRPM);
                 });
 
-        // Left Bumper: Decrease shooter flywheel velocity target (-75 RPM)
+        // Left Bumper: Decrease shooter flywheel velocity target (-50 RPM)
         new GamepadButton(coDriverGamepad, GamepadKeys.Button.LEFT_BUMPER)
                 .whenPressed(() -> {
                     dynamicVelocityEnabled = false;
                     double currentRPM = turretShooterSubsystem.getTargetRPM();
-                    double newRPM = Math.max(0.0, currentRPM - 75.0);
+                    double newRPM = Math.max(0.0, currentRPM - 50.0);
                     turretShooterSubsystem.setTargetRPM(newRPM);
                 });
     }
