@@ -95,8 +95,8 @@ public class ScoreCommand extends CommandBase {
                 // Pre-stage element forward toward flywheel
                 transferSubsystem.spinProportional(0.35);
 
-                // Instantly advance if already at speed or timeout reached
-                if (shooterSubsystem.isAtTargetSpeed() || elapsedMs >= SPIN_UP_TIMEOUT_MS) {
+                // Instantly advance if transfer pre-trigger lead condition is met or timeout reached
+                if (shooterSubsystem.isReadyForTransfer() || elapsedMs >= SPIN_UP_TIMEOUT_MS) {
                     advanceTo(Phase.FEEDING);
                 }
                 break;

@@ -248,14 +248,14 @@ public abstract class VisionTeleOp extends CommandOpMode {
             intakeSubsystem.stop();
         });
 
-        // ── B Button (Shoot Button): Intake + Transfer + Shooter Flywheel (Waits for Target RPM) ──
+        // ── B Button (Shoot Button): Intake + Transfer + Shooter Flywheel (Waits for Transfer Pre-Trigger Lead) ──
         new GamepadButton(driverGamepad, GamepadKeys.Button.B)
                 .whileHeld(() -> {
                     if (!turretShooterSubsystem.isSpinning()) {
                         spinUpFlywheelGuaranteed();
                     }
                     intakeSubsystem.spinIn(1.0);
-                    if (turretShooterSubsystem.isAtTargetSpeed()) {
+                    if (turretShooterSubsystem.isReadyForTransfer()) {
                         transferSubsystem.spinProportional(0.75);
                     } else {
                         transferSubsystem.stop();
@@ -318,8 +318,13 @@ public abstract class VisionTeleOp extends CommandOpMode {
         }
     }
 
+    protected double getSuggestedShooterVelocity() {
+        if (goalTracker == null) return TurretShooterSubsystem.outtakeVelocityShort;
+        return goalTracker.getSuggestedLaunchVelocity();
+    }
+
     private void spinUpFlywheelGuaranteed() {
-        double calcVel = (dynamicVelocityEnabled && goalTracker != null) ? goalTracker.getSuggestedLaunchVelocity() : 0.0;
+        double calcVel = dynamicVelocityEnabled ? getSuggestedShooterVelocity() : 0.0;
         double targetVelocity = (calcVel < TurretShooterSubsystem.outtakeVelocityShort || Double.isNaN(calcVel))
                 ? TurretShooterSubsystem.outtakeVelocityShort
                 : calcVel;
@@ -376,8 +381,8 @@ public abstract class VisionTeleOp extends CommandOpMode {
         }
 
         // 3. Dynamically update flywheel velocity while spinning if distance auto-scale is ON
-        if (turretShooterSubsystem.isSpinning() && dynamicVelocityEnabled && goalTracker != null) {
-            double dynamicVel = goalTracker.getSuggestedLaunchVelocity();
+        if (turretShooterSubsystem.isSpinning() && dynamicVelocityEnabled) {
+            double dynamicVel = getSuggestedShooterVelocity();
             if (dynamicVel >= TurretShooterSubsystem.outtakeVelocityShort) {
                 turretShooterSubsystem.setTargetVelocity(dynamicVel);
             }

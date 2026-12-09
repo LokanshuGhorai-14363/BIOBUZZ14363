@@ -61,6 +61,14 @@ public class TurretShooterSubsystem extends SubsystemBase {
     /** Motor power (0.0 to 1.0) applied during fast recovery boost. */
     public static double recoveryPower          = 0.9;
 
+    // ── Transfer Pre-Trigger Lead Calibration ───────────────────────────────
+    /**
+     * Configurable RPM lead tolerance (RPM) for pre-triggering the transfer mechanism.
+     * Triggers transfer early so mechanical transport delay completes right as flywheel hits target RPM.
+     * Default: 100.0 RPM (Tune live in Panels to eliminate overshoot/undershoot in rapid firing).
+     */
+    public static double TRANSFER_RPM_LEAD_TOLERANCE = 100.0;
+
     // ── Individual Motor Power Scaling & Differential RPM Delta ─────────────
     /** Configurable target RPM delta for Motor 2 (Right) relative to Motor 1 (Left). Default: +50 RPM. */
     public static double MOTOR_2_RPM_DELTA = 75.0;
@@ -313,6 +321,19 @@ public class TurretShooterSubsystem extends SubsystemBase {
 
     public boolean isAtTargetSpeed() {
         return isSpinning && Math.abs(getTargetRPM() - getCurrentRPM()) <= RPM_TOLERANCE;
+    }
+
+    /**
+     * Checks if the flywheel is within the configurable transfer lead tolerance (TRANSFER_RPM_LEAD_TOLERANCE)
+     * of the target RPM. Pre-triggers the transfer mechanism early to compensate for mechanical feed lag.
+     */
+    public boolean isReadyForTransfer() {
+        if (!isSpinning) return false;
+        double m1TargetRPM = getMotor1TargetRPM();
+        double m2TargetRPM = getMotor2TargetRPM();
+        boolean m1Ready = (shooterMotor1 == null) || (m1TargetRPM - motor1RPM) <= TRANSFER_RPM_LEAD_TOLERANCE;
+        boolean m2Ready = (shooterMotor2 == null) || (m2TargetRPM - motor2RPM) <= TRANSFER_RPM_LEAD_TOLERANCE;
+        return m1Ready && m2Ready;
     }
 
     /**

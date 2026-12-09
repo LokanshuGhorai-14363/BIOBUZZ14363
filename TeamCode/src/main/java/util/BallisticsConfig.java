@@ -168,4 +168,23 @@ public class BallisticsConfig {
      * so behavior degrades gracefully to the old hardcoded default.
      */
     public static double FALLBACK_VELOCITY_TPS = 1866.67;
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    //  §7  Distance-Indexed RPM Scalar Lookup Table
+    // ═══════════════════════════════════════════════════════════════════════════
+
+    /** Distance scalar multiplier for 36 inches. Default: 1.0 */
+    public static double LOOKUP_SCALAR_36IN = 1.0;
+
+    /** Distance scalar multiplier for 60 inches. Default: 1.0 */
+    public static double LOOKUP_SCALAR_60IN = 1.0;
+
+    /** Distance scalar multiplier for 84 inches. Default: 1.0 */
+    public static double LOOKUP_SCALAR_84IN = 1.0;
+
+    /** Distance scalar multiplier for 108 inches. Default: 1.0 */
+    public static double LOOKUP_SCALAR_108IN = 1.0;
+
+    /** Distance scalar multiplier for 120 inches. Default: 1.0 */
+    public static double LOOKUP_SCALAR_120IN = 1.0;
 }

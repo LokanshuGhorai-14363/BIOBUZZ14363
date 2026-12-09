@@ -255,11 +255,11 @@ public class ShooterTuningTeleOp extends CommandOpMode {
                     }
                 });
 
-        // B Button (Hold to Shoot): Feed intake and transfer into shooter (Waits for Target RPM)
+        // B Button (Hold to Shoot): Feed intake and transfer into shooter (Waits for Transfer Pre-Trigger Lead)
         new GamepadButton(driverGamepad, GamepadKeys.Button.B)
                 .whileHeld(() -> {
                     intakeSubsystem.spinIn(1.0);
-                    if (turretShooterSubsystem.isAtTargetSpeed()) {
+                    if (turretShooterSubsystem.isReadyForTransfer()) {
                         transferSubsystem.spinProportional(0.75);
                     } else {
                         transferSubsystem.stop();

@@ -2,7 +2,9 @@ package opMode;
 
 import Commands.LimelightTurretTrackCommand;
 import Subsystems.LimelightSubsystem;
+import Subsystems.TurretShooterSubsystem;
 import Subsystems.VisionSubsystem.Alliance;
+import util.BallisticsCalculator;
 
 /**
  * LimelightVisionTeleOp — Base TeleOp class utilizing Limelight 3A for vision aiming.
@@ -34,5 +36,18 @@ public abstract class LimelightVisionTeleOp extends VisionTeleOp {
                     () -> coDriverGamepad.getLeftX()
             ));
         }
+    }
+
+    @Override
+    protected double getSuggestedShooterVelocity() {
+        if (limelightSubsystem != null && limelightSubsystem.hasValidTarget()) {
+            double limelightDistance = limelightSubsystem.calculateDistanceInches();
+            double vel = BallisticsCalculator.computeTargetVelocityTps(limelightDistance);
+            if (!Double.isNaN(vel) && vel >= TurretShooterSubsystem.outtakeVelocityShort) {
+                return vel;
+            }
+        }
+        // Fallback to Odometry distance calculation
+        return super.getSuggestedShooterVelocity();
     }
 }

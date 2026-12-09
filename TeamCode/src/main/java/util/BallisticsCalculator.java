@@ -83,7 +83,7 @@ public final class BallisticsCalculator {
         }
 
         // ── 3. Convert exit speed → flywheel RPM → ticks/sec ────────────────
-        double tps = exitSpeedToTicksPerSec(exitSpeedInPerSec);
+        double tps = exitSpeedToTicksPerSec(exitSpeedInPerSec, distance);
         if (Double.isNaN(tps) || tps <= 0.0) {
             return BallisticsConfig.FALLBACK_VELOCITY_TPS;
         }
@@ -101,6 +101,34 @@ public final class BallisticsCalculator {
     public static double computeTargetRPM(double rawDistanceIn) {
         double tps = computeTargetVelocityTps(rawDistanceIn);
         return ticksPerSecToRPM(tps);
+    }
+
+    /**
+     * Computes the distance-based scalar multiplier by linear-interpolating between
+     * configurable distance keys (36", 60", 84", 108", 120") from BallisticsConfig.
+     *
+     * @param distanceInches Horizontal distance to target in inches.
+     * @return Distance-specific scalar multiplier.
+     */
+    public static double getLookupScalar(double distanceInches) {
+        double d = Math.max(0.0, distanceInches);
+        if (d <= 36.0) {
+            return BallisticsConfig.LOOKUP_SCALAR_36IN;
+        } else if (d <= 60.0) {
+            double t = (d - 36.0) / (60.0 - 36.0);
+            return (1.0 - t) * BallisticsConfig.LOOKUP_SCALAR_36IN + t * BallisticsConfig.LOOKUP_SCALAR_60IN;
+        } else if (d <= 84.0) {
+            double t = (d - 60.0) / (84.0 - 60.0);
+            return (1.0 - t) * BallisticsConfig.LOOKUP_SCALAR_60IN + t * BallisticsConfig.LOOKUP_SCALAR_84IN;
+        } else if (d <= 108.0) {
+            double t = (d - 84.0) / (108.0 - 84.0);
+            return (1.0 - t) * BallisticsConfig.LOOKUP_SCALAR_84IN + t * BallisticsConfig.LOOKUP_SCALAR_108IN;
+        } else if (d <= 120.0) {
+            double t = (d - 108.0) / (120.0 - 108.0);
+            return (1.0 - t) * BallisticsConfig.LOOKUP_SCALAR_108IN + t * BallisticsConfig.LOOKUP_SCALAR_120IN;
+        } else {
+            return BallisticsConfig.LOOKUP_SCALAR_120IN;
+        }
     }
 
     // ═══════════════════════════════════════════════════════════════════════════
@@ -168,12 +196,13 @@ public final class BallisticsCalculator {
     /**
      * Converts a required projectile exit speed (inches/sec) into the
      * corresponding flywheel target velocity in ticks/sec, applying the
-     * efficiency factor, tuning multiplier / offset, and unit conversions.
+     * efficiency factor, tuning multiplier / offset, lookup scalar, and unit conversions.
      *
      * @param exitSpeedInPerSec projectile exit speed in inches/sec
+     * @param distanceInches horizontal distance in inches
      * @return flywheel velocity in encoder ticks/sec
      */
-    static double exitSpeedToTicksPerSec(double exitSpeedInPerSec) {
+    static double exitSpeedToTicksPerSec(double exitSpeedInPerSec, double distanceInches) {
         // Flywheel surface speed required (inches/sec)
         double efficiency = clamp(BallisticsConfig.LAUNCH_EFFICIENCY, 0.05, 1.0);
         double wheelSurfaceSpeed = exitSpeedInPerSec / efficiency;
@@ -184,8 +213,9 @@ public final class BallisticsCalculator {
         // Surface speed → RPM:  RPM = (v_surface × 60) / circumference
         double rpm = (wheelSurfaceSpeed * 60.0) / circumference;
 
-        // Apply empirical tuning multiplier & offset
-        rpm = rpm * BallisticsConfig.TUNING_RPM_MULTIPLIER + BallisticsConfig.TUNING_RPM_OFFSET;
+        // Apply distance lookup table scalar & empirical tuning multiplier/offset
+        double lookupScalar = getLookupScalar(distanceInches);
+        rpm = rpm * lookupScalar * BallisticsConfig.TUNING_RPM_MULTIPLIER + BallisticsConfig.TUNING_RPM_OFFSET;
 
         // RPM → ticks/sec:  tps = (RPM / 60) × ticksPerRev
         double ticksPerRev = Math.max(1.0, BallisticsConfig.ENCODER_TICKS_PER_REV);
