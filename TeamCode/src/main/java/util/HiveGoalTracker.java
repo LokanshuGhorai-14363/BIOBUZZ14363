@@ -30,10 +30,10 @@ import Subsystems.VisionSubsystem.Alliance;
  *
  * <h3>HIVE Goal Coordinates (inches)</h3>
  * <pre>
- *   Red  Near Goal (X &lt; 72"):  (60.0, 60.0)
- *   Red  Far  Goal (X ≥ 72"):  (84.0, 60.0)
- *   Blue Near Goal (X &lt; 72"):  (60.0, 84.0)
- *   Blue Far  Goal (X ≥ 72"):  (84.0, 84.0)
+ *   Red  Near Goal (Y &lt; 72"):  (60.0, 60.0)
+ *   Red  Far  Goal (Y ≥ 72"):  (60.0, 84.0)
+ *   Blue Near Goal (Y &lt; 72"):  (84.0, 60.0)
+ *   Blue Far  Goal (Y ≥ 72"):  (84.0, 84.0)
  * </pre>
  *
  * This class is intentionally stateless with respect to hardware — it operates
@@ -168,9 +168,9 @@ public class HiveGoalTracker {
             farGoalY  = BLUE_FAR_GOAL_Y;
         }
 
-        // Start targeting the Near goal
-        targetingFar   = false;
-        activeTargetY  = nearGoalY;
+        // Default to Far goal for downfield starting poses (Y > 72")
+        targetingFar   = true;
+        activeTargetY  = farGoalY;
         lastTimeNanos  = System.nanoTime();
     }
 

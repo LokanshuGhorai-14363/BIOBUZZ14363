@@ -49,7 +49,15 @@ public class TurretSubsystem extends SubsystemBase {
     // Invert servo movement direction
     public static boolean INVERT_SERVO = true;
 
+    /**
+     * Configurable maximum turret sweep speed in degrees per second (~10% slower, Default: 225.0°/sec).
+     * Prevents high-torque servo acceleration from skipping ring gear teeth.
+     */
+    public static double TURRET_MAX_SPEED_DEG_PER_SEC = 225.0;
+
     private double currentTargetAngle = INITIAL_ANGLE_DEG;
+    private double currentActualAngle = INITIAL_ANGLE_DEG;
+    private long lastTimeNanos = System.nanoTime();
 
     public TurretSubsystem(HardwareMap hardwareMap, Telemetry telemetry) {
         this.telemetry = telemetry;
@@ -63,6 +71,7 @@ public class TurretSubsystem extends SubsystemBase {
 
         // On initialization, command servo to 0° (straight forward center)
         setAngle(INITIAL_ANGLE_DEG);
+        lastTimeNanos = System.nanoTime();
     }
 
     /**
@@ -79,15 +88,29 @@ public class TurretSubsystem extends SubsystemBase {
     /**
      * Internal helper to calculate and output the PWM position to the servo.
      * Maps 0° (center) to SERVO_CENTER_POSITION.
-     * Accounts for turret gear ratio reduction.
+     * Smoothly steps actual angle at maximum TURRET_MAX_SPEED_DEG_PER_SEC to prevent gear teeth skipping.
      */
     private void updateServoPosition() {
+        long nowNanos = System.nanoTime();
+        double rawDt = (nowNanos - lastTimeNanos) / 1e9;
+        double dt = (rawDt <= 0 || rawDt > 0.2) ? 0.02 : rawDt;
+        lastTimeNanos = nowNanos;
+
+        // Smoothly step actual angle toward target angle at maximum TURRET_MAX_SPEED_DEG_PER_SEC
+        double maxStep = Math.max(10.0, TURRET_MAX_SPEED_DEG_PER_SEC) * dt;
+        double angleError = currentTargetAngle - currentActualAngle;
+        if (Math.abs(angleError) <= maxStep) {
+            currentActualAngle = currentTargetAngle;
+        } else {
+            currentActualAngle += Math.signum(angleError) * maxStep;
+        }
+
         if (turretServo instanceof ServoImplEx) {
             ((ServoImplEx) turretServo).setPwmRange(new PwmControl.PwmRange(PWM_MIN_US, PWM_MAX_US));
         }
 
         // Degrees relative to center (0°)
-        double deltaTurretDeg = currentTargetAngle - INITIAL_ANGLE_DEG;
+        double deltaTurretDeg = currentActualAngle - INITIAL_ANGLE_DEG;
 
         // Account for gear ratio
         double deltaServoDeg = deltaTurretDeg * TURRET_GEAR_RATIO;
