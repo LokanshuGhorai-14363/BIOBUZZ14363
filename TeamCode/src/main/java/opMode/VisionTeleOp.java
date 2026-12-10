@@ -308,6 +308,27 @@ public abstract class VisionTeleOp extends CommandOpMode {
                     double newRPM = Math.max(0.0, currentRPM - 50.0);
                     turretShooterSubsystem.setTargetRPM(newRPM);
                 });
+
+        // ── Gamepad 2 (Co-Driver): Turret Re-Zero & Servo Speed Controls ─────
+        // D-Pad Up: Re-Zero turret mechanism to current physical position
+        new GamepadButton(coDriverGamepad, GamepadKeys.Button.DPAD_UP)
+                .whenPressed(() -> {
+                    if (turretSubsystem != null) {
+                        turretSubsystem.reZero();
+                    }
+                });
+
+        // D-Pad Right: Increase Turret Speed (+25°/sec for both Manual and Auto Mode)
+        new GamepadButton(coDriverGamepad, GamepadKeys.Button.DPAD_RIGHT)
+                .whenPressed(() -> {
+                    TurretSubsystem.TURRET_MAX_SPEED_DEG_PER_SEC = Math.min(400.0, TurretSubsystem.TURRET_MAX_SPEED_DEG_PER_SEC + 25.0);
+                });
+
+        // D-Pad Left: Decrease Turret Speed (-25°/sec for both Manual and Auto Mode)
+        new GamepadButton(coDriverGamepad, GamepadKeys.Button.DPAD_LEFT)
+                .whenPressed(() -> {
+                    TurretSubsystem.TURRET_MAX_SPEED_DEG_PER_SEC = Math.max(25.0, TurretSubsystem.TURRET_MAX_SPEED_DEG_PER_SEC - 25.0);
+                });
     }
 
     public void toggleFlywheel() {

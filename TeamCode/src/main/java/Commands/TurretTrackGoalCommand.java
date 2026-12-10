@@ -84,7 +84,7 @@ public class TurretTrackGoalCommand extends CommandBase {
 
             // Analog stick displacement (-1.0 to 1.0) directly scales turret speed and direction up to max speed
             double currentAngle = turretSubsystem.getCurrentAngle();
-            double newTargetAngle = currentAngle + (stickX * MAX_TURRET_SPEED_DEG_PER_SEC * dt);
+            double newTargetAngle = currentAngle + (stickX * TurretSubsystem.TURRET_MAX_SPEED_DEG_PER_SEC * dt);
             turretSubsystem.setAngle(newTargetAngle);
         } else {
             double targetAngle = visionSubsystem.calculateOdometryTurretAngle();

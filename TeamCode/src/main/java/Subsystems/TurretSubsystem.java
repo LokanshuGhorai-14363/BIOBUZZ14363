@@ -22,9 +22,9 @@ public class TurretSubsystem extends SubsystemBase {
     private final Servo turretServo;
     private final Telemetry telemetry;
 
-    // Constants for physical turret sweep limits (-85° Left to +85° Right)
-    public static double MIN_ANGLE_DEG     = -85.0;  // 85° Left of center
-    public static double MAX_ANGLE_DEG     = 85.0;   // 85° Right of center
+    // Constants for physical turret sweep limits (-100° Left to +100° Right)
+    public static double MIN_ANGLE_DEG     = -100.0; // 100° Left of center
+    public static double MAX_ANGLE_DEG     = 100.0;  // 100° Right of center
     public static double INITIAL_ANGLE_DEG = 0.0;    // Straight forward center (0°)
 
     // Axon MAX Mark 2 Servo physical rotation range across PWM_MIN_US - PWM_MAX_US
@@ -72,6 +72,19 @@ public class TurretSubsystem extends SubsystemBase {
         // On initialization, command servo to 0° (straight forward center)
         setAngle(INITIAL_ANGLE_DEG);
         lastTimeNanos = System.nanoTime();
+    }
+
+    /**
+     * Instantly re-zeros the turret mechanism to whatever physical angle it is currently at.
+     * Maps the current physical servo position to 0° (center), resetting all manual and auto tracking.
+     * Solves gear-skipping issues without needing to remove hardware/gears.
+     */
+    public void reZero() {
+        if (turretServo != null) {
+            SERVO_CENTER_POSITION = turretServo.getPosition();
+        }
+        currentActualAngle = INITIAL_ANGLE_DEG;
+        currentTargetAngle = INITIAL_ANGLE_DEG;
     }
 
     /**

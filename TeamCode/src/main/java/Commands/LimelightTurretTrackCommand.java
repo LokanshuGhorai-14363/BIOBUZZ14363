@@ -59,7 +59,7 @@ public class LimelightTurretTrackCommand extends CommandBase {
                 stickX = 0.0;
             }
             double currentAngle = turretSubsystem.getCurrentAngle();
-            double newTargetAngle = currentAngle + (stickX * MAX_TURRET_SPEED_DEG_PER_SEC * dt);
+            double newTargetAngle = currentAngle + (stickX * TurretSubsystem.TURRET_MAX_SPEED_DEG_PER_SEC * dt);
             turretSubsystem.setAngle(newTargetAngle);
         } else {
             double defaultOdometryAngle = (visionSubsystem != null) ? visionSubsystem.calculateOdometryTurretAngle() : VisionSubsystem.TURRET_ZERO_OFFSET_DEG;
